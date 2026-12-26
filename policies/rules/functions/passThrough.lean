@@ -2,9 +2,6 @@ import facts.subject
 
 private def minProperties := 3
 
-structure Forwarding extends Transfer where
-  id : Nat
-
 def transfers (facts : Array Fact) : Array Forwarding :=
   facts.filterMap fun fact => do
     let .forward edge := fact.subject | none

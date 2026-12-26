@@ -1,10 +1,13 @@
+import registry.verified
 import rules.unused.script
 import facts.subject
 import Std.Data.HashMap
 
 open Lean
 
-def metadata (rule : Rule) : Json := Json.mkObj [
+def metadata (item : Verified) : Json :=
+  let rule := item.rule
+  Json.mkObj [
   ("rule", toJson rule.name),
   ("level", toJson "error"),
   ("message", toJson rule.message)
@@ -41,11 +44,12 @@ private def message (subject : Option Subject) (fallback : String) : String :=
   | some (.observed (.renamed name _)) => name ++ " " ++ fallback
   | _ => fallback
 
-def findings (rules : List Rule) (input : Array Fact × Array Json) : Json :=
+def findings (rules : List Verified) (input : Array Fact × Array Json) : Json :=
   let (facts, items) := input
   let changes := edits facts items
   let subjects := Std.HashMap.ofList (facts.toList.map fun fact => (fact.id, fact.subject))
-  Json.arr <| rules.toArray.flatMap fun rule =>
+  Json.arr <| rules.toArray.flatMap fun entry =>
+    let rule := entry.rule
     (rule.run facts).map fun id => Json.mkObj [
       ("rule", toJson rule.name),
       ("id", toJson id),

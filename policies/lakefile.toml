@@ -3,8 +3,8 @@ defaultTargets = ["policies"]
 
 [[lean_lib]]
 name = "Forme"
-roots = ["protocol", "rules", "facts"]
-globs = ["protocol.+", "rules.+", "facts.+"]
+roots = ["registry", "contracts", "specifications", "proofs", "protocol", "rules", "facts"]
+globs = ["registry.+", "contracts.+", "specifications.+", "proofs.+", "protocol.+", "rules.+", "facts.+"]
 
 [[lean_exe]]
 name = "policies"

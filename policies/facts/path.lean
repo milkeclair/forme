@@ -1,7 +1,7 @@
 import facts.subject
 
 def parts (path : String) :=
-  (path.splitOn "/").filter fun part => part != "" && part != "."
+  ((path.toList.splitOn '/').map String.ofList).filter fun part => part != "" && part != "."
 
 def diverge : List String → List String → List String × List String
   | source :: restSource, target :: restTarget =>

@@ -3,7 +3,7 @@ import Std.Data.HashSet
 
 private def minStatements := 3
 
-private def signature (fact : Fact) : Option (Nat × String) := do
+def signature (fact : Fact) : Option (Nat × String) := do
   let .function info := fact.subject | none
   let body := info.implementation
   guard (body.signature != "" && body.statements >= minStatements)
@@ -13,7 +13,7 @@ private def signature (fact : Fact) : Option (Nat × String) := do
 private abbrev Seen := Std.HashSet String
 
 -- 先頭の宣言を残し、同じ実装が既に現れた位置だけを報告する。
-private def duplicates (seen : Seen) : List (Nat × String) → List Nat
+def duplicates (seen : Seen) : List (Nat × String) → List Nat
   | [] => []
   | (id, key) :: rest =>
     if seen.contains key then id :: duplicates seen rest

@@ -26,35 +26,3 @@ import rules.modules.imports.noAncestorImport
 import rules.modules.noCycle
 
 import rules.unused.reachability
-
-def goRules := [unusedPackages, unusedFunctions, testOnly, Limits.returnCount,
-  Limits.nesting, redundantAlias, duplicateShape, deprecatedApi, noSuppression, dependencyDiff]
-
-def leanRules := ProofStyle.proofStyle ++ SpacingPolicy.spacingRules
-
-def typescriptRules := [overlappingShape, inlineProps, duplicateShape, deprecatedApi] ++ Script.checks
-
-def additional := [overlappingShape, inlineProps] ++ Script.checks ++ leanRules
-
-def rules : List Rule := [
-  lineCount,
-  parameterObject,
-  booleanArgument,
-  betweenFunctions,
-  TestFlow.testPhases,
-  TestFlow.betweenTestCases,
-  consecutiveDeclarations,
-  propertyCount,
-  excessiveInput,
-  singleConsumer,
-  operationBoundary,
-  directoryLevel,
-  vagueName,
-  wordCount,
-  duplicateImplementation,
-  passThrough,
-  redundantWrapper,
-  privateImport,
-  noAncestorImport,
-  noCycle
-]

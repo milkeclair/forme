@@ -3,7 +3,8 @@ import rules.files.review
 import rules.modules.fileCycles
 import protocol.request
 import protocol.response
-import rules.registry
+import registry.entries
+import rules.organization.review
 
 open Lean
 
@@ -21,7 +22,7 @@ private def analyze (input : Json) : Except String Json := do
     Fact.mk (items.size + index) (.moduleBoundary decision)
 
   return Json.mkObj [
-    ("diagnostics", findings (rules ++ goRules ++ additional) (view.facts ++ checks ++ issues, items)),
+    ("diagnostics", findings Registry.allRules (view.facts ++ checks ++ issues, items)),
     ("fileCycles", toJson (fileCycles facts)),
     ("gaps", toJson (TestFlow.observations facts)),
     ("layout", toJson layout),
@@ -39,10 +40,10 @@ def main (args : List String) : IO Unit := do
 
   if args == ["--catalog"] then
     IO.println (Json.mkObj [
-      ("common", toJson ((rules.map metadata) ++ Organization.catalog ++ FileRoles.catalog)),
-      ("typescript", toJson (typescriptRules.map metadata)),
-      ("lean", toJson (leanRules.map metadata)),
-      ("go", toJson (goRules.map metadata))
+      ("common", toJson ((Registry.common.map metadata) ++ Organization.catalog ++ FileRoles.catalog)),
+      ("typescript", toJson (Registry.typescript.map metadata)),
+      ("lean", toJson (Registry.lean.map metadata)),
+      ("go", toJson (Registry.go.map metadata))
     ]).compress
 
     return
@@ -54,4 +55,4 @@ def main (args : List String) : IO Unit := do
   else
     let items ← IO.ofExcept (fromJson? input)
     let facts ← IO.ofExcept (decode items)
-    IO.println (findings (rules ++ goRules ++ additional) (facts, items)).compress
+    IO.println (findings Registry.allRules (facts, items)).compress
