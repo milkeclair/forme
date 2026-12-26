@@ -4,7 +4,7 @@ namespace ProofStyle
 
 private def tooDeep (depth : Nat) := decide (depth > 1)
 
-def rules : List Rule := [
+def proofStyle : List Rule := [
   ⟨"proofs/explicitConclusion", "exact 内の関数適用は1段までにしてください。",
     selectFacts fun
       | .observed (.conclusion depth) => tooDeep depth
