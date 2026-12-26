@@ -1,4 +1,4 @@
-import type { Block, Node, SourceFile } from "typescript/ast";
+import type { Block, CaseBlock, Node, SourceFile } from "typescript/ast";
 import * as is from "typescript/ast/is";
 import type { Fact } from "../../../../../tooling/policies/subject";
 import type { FileIndex } from "../references/indexFile";
@@ -53,8 +53,45 @@ const gaps = (node: Block | SourceFile) => {
 	return facts;
 };
 
-export const spacing = ({ nodes }: Pick<FileIndex, "nodes">) => {
-	return nodes.flatMap((node) =>
-		is.isBlock(node) || is.isSourceFile(node) ? gaps(node) : [],
-	);
+const cases = (node: CaseBlock): Fact[] => {
+	const source = node.getSourceFile();
+	const facts: Fact[] = [];
+
+	for (const [index, current] of node.clauses.entries()) {
+		const last = node.clauses[index - 1]?.statements.at(-1);
+
+		if (
+			!last ||
+			!(
+				is.isBreakOrContinueStatement(last) ||
+				is.isThrowStatement(last) ||
+				is.isReturnStatement(last)
+			)
+		) {
+			continue;
+		}
+
+		const start = current.getStart();
+
+		if (!/^[ \t]*\r?\n[ \t]*$/.test(source.text.slice(last.end, start))) {
+			continue;
+		}
+
+		facts.push({
+			file: location(current),
+			line: source.getLineAndCharacterOfPosition(start).line + 1,
+			subject: { kind: "neighbors", before: "branch", after: "branch" },
+		});
+	}
+
+	return facts;
 };
+
+export const spacing = ({ nodes }: Pick<FileIndex, "nodes">) =>
+	nodes.flatMap((node) => {
+		if (is.isCaseBlock(node)) {
+			return cases(node);
+		}
+
+		return is.isBlock(node) || is.isSourceFile(node) ? gaps(node) : [];
+	});

@@ -77,3 +77,19 @@ test("外部 API のコールバックと自作関数の位置引数を区別す
 
 	expect(logs.match(/functions\/parameterObject/g)).toHaveLength(1);
 });
+
+test("TSの無名固定長タプルだけを戻り値の個数として検査する", () => {
+	const result = project({
+		"main.ts": `
+ const triple=():[number,number,number]=>[1,2,3];
+ const named=():[x:number,y:number,z:number]=>[1,2,3];
+ const optional=():[number,number,number?]=>[1,2];
+ const rest=():[number,number,...number[]]=>[1,2];
+ const pair=():[number,number]=>[1,2];
+ const list=():number[]=>[1,2,3];
+ console.log(triple(),named(),optional(),rest(),pair(),list());
+ `,
+	});
+
+	expect(result.logs.match(/functions\/returnCount/g)).toHaveLength(1);
+});
