@@ -49,7 +49,7 @@ func Prepare(){ fixture.Load() }`,
 		}
 	}
 
-	if orphan, exists := used["Orphan"]; !exists || orphan || !used["Prepare"] || !used["Load"] {
+	if isOrphan, isPresent := used["Orphan"]; !isPresent || isOrphan || !used["Prepare"] || !used["Load"] {
 		t.Fatal(used)
 	}
 }

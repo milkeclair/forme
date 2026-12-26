@@ -34,6 +34,7 @@ func declaresVariable(stmt ast.Stmt) bool {
 	switch item := stmt.(type) {
 	case *ast.AssignStmt:
 		return item.Tok == token.DEFINE
+
 	case *ast.DeclStmt:
 		decl, ok := item.Decl.(*ast.GenDecl)
 
@@ -61,5 +62,40 @@ func collectFunctionGaps(file facts.Source) {
 		}
 
 		previous = callable
+	}
+}
+
+func branchBody(stmt ast.Stmt) []ast.Stmt {
+	switch clause := stmt.(type) {
+	case *ast.CaseClause:
+		return clause.Body
+
+	case *ast.CommClause:
+		return clause.Body
+	}
+
+	return nil
+}
+
+func collectCaseGaps(file facts.Source, list []ast.Stmt) {
+	for index, current := range list {
+		if index == 0 {
+			continue
+		}
+
+		body := branchBody(list[index-1])
+		if len(body) == 0 {
+			continue
+		}
+
+		last := body[len(body)-1]
+		if jump, ok := last.(*ast.BranchStmt); ok && jump.Tok == token.FALLTHROUGH {
+			continue
+		}
+
+		span := file.Span(last, current)
+		if span.Whitespace && span.Line == span.Previous+1 {
+			file.AddFact(file.Location(current.Pos()), &facts.Neighbors{Line: span.Line, Before: "branch", After: "branch"})
+		}
 	}
 }

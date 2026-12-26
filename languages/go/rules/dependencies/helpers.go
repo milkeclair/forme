@@ -32,7 +32,7 @@ type helperCandidate struct {
 func (item helperCandidate) collect(files []facts.Source, users map[string]bool) {
 	file, callable := item.file, item.decl
 	for node := range ast.Preorder(callable.Body) {
-		if _, call := node.(*ast.CallExpr); call {
+		if _, isCall := node.(*ast.CallExpr); isCall {
 			return
 		}
 	}

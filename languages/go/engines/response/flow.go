@@ -28,10 +28,12 @@ func (check flow) closed(block *ssa.BasicBlock, start int) bool {
 			if effect := check.callEffect(item); effect != unchanged {
 				return effect == released
 			}
+
 		case *ssa.Store:
 			if check.bodyField(item.Addr) || item.Addr == check.response {
 				return false
 			}
+
 		case *ssa.If:
 			return check.branchClosed(item)
 		}
@@ -71,8 +73,8 @@ const (
 func (check flow) callEffect(instruction ssa.CallInstruction) bodyEffect {
 	call := instruction.Common()
 
-	_, async := instruction.(*ssa.Go)
-	if !async && call.IsInvoke() {
+	_, isAsync := instruction.(*ssa.Go)
+	if !isAsync && call.IsInvoke() {
 		receiver, ok := call.Value.(*ssa.UnOp)
 		if ok && receiver.Op == token.MUL && check.bodyField(receiver.X) && call.Method.Name() == "Close" {
 			return released
@@ -89,7 +91,7 @@ func (check flow) callEffect(instruction ssa.CallInstruction) bodyEffect {
 		return uncertain
 	}
 
-	if async {
+	if isAsync {
 		return uncertain
 	}
 

@@ -14,10 +14,10 @@ func IsTestCase(decl *ast.FuncDecl) bool {
 
 	name := decl.Name.Name
 	for _, prefix := range []string{"Test", "Benchmark", "Example", "Fuzz"} {
-		rest, found := strings.CutPrefix(name, prefix)
+		rest, isFound := strings.CutPrefix(name, prefix)
 
 		first, _ := utf8.DecodeRuneInString(rest)
-		if found && !unicode.IsLower(first) {
+		if isFound && !unicode.IsLower(first) {
 			return true
 		}
 	}

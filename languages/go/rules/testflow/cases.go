@@ -37,8 +37,8 @@ func nested(info *types.Info, stmt ast.Stmt) *ast.FuncLit {
 		return nil
 	}
 
-	title, literal := call.Args[0].(*ast.BasicLit)
-	if (!literal || title.Kind != token.STRING) && !dynamicCase(info, call) {
+	title, isLiteral := call.Args[0].(*ast.BasicLit)
+	if (!isLiteral || title.Kind != token.STRING) && !dynamicCase(info, call) {
 		return nil
 	}
 

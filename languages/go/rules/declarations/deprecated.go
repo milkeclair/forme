@@ -68,10 +68,13 @@ func declarationInfo(node ast.Node) (*ast.CommentGroup, []*ast.Ident) {
 	switch decl := node.(type) {
 	case *ast.FuncDecl:
 		return decl.Doc, []*ast.Ident{decl.Name}
+
 	case *ast.TypeSpec:
 		return decl.Doc, []*ast.Ident{decl.Name}
+
 	case *ast.ValueSpec:
 		return decl.Doc, decl.Names
+
 	case *ast.Field:
 		return decl.Doc, decl.Names
 	}

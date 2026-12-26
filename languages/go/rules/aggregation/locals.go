@@ -26,7 +26,7 @@ func (scan block) declare(statement *ast.DeclStmt) {
 		symbol := scan.file.TypesInfo.Defs[value.Names[0]]
 		if len(value.Values) == 1 {
 			scan.locals[symbol] = scan.trace(value.Values[0])
-		} else if _, slice := symbol.Type().Underlying().(*types.Slice); slice {
+		} else if _, isSlice := symbol.Type().Underlying().(*types.Slice); isSlice {
 			scan.locals[symbol] = scan.combine(nil)
 		}
 	}

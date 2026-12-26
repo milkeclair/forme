@@ -38,7 +38,7 @@ func Inventory(files []facts.Source, scope facts.Scope) facts.Inventory {
 }
 
 func (names origins) index(file facts.Source) bool {
-	entry := false
+	isEntry := false
 
 	for node := range ast.Preorder(file.File) {
 		identifier, ok := node.(*ast.Ident)
@@ -53,11 +53,11 @@ func (names origins) index(file facts.Source) bool {
 
 		names[object] = file.Path
 		if file.Name == "main" && identifier.Name == "main" && object.Parent() == file.Types.Scope() {
-			entry = true
+			isEntry = true
 		}
 	}
 
-	return entry
+	return isEntry
 }
 
 type references struct {
@@ -86,6 +86,7 @@ func (refs references) inspect(edges *[]facts.Edge, slots *[]facts.Slot) {
 				seen[edge] = true
 				*edges = append(*edges, edge)
 			}
+
 		case *ast.CompositeLit:
 			*slots = append(*slots, refs.fields(item)...)
 		}

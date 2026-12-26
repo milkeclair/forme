@@ -50,8 +50,8 @@ func (fn functionBody) collectResults(results *types.Tuple) {
 	count := results.Len()
 
 	errorType := types.Universe.Lookup("error").Type()
-	trailing := count > 0 && types.Identical(results.At(count-1).Type(), errorType)
-	fn.file.AddFact(fn.file.Location(fn.body.Pos()), &facts.Results{Count: count, TrailingError: trailing})
+	hasError := count > 0 && types.Identical(results.At(count-1).Type(), errorType)
+	fn.file.AddFact(fn.file.Location(fn.body.Pos()), &facts.Results{Count: count, TrailingError: hasError})
 }
 
 func (fixed fixedSignatures) inspectFunction(file facts.Source, item *ast.FuncDecl) {
@@ -72,9 +72,9 @@ func (fixed fixedSignatures) inspectFunction(file facts.Source, item *ast.FuncDe
 		Parameters:         sig.Params().Len() - offset,
 	}
 
-	privateFunction := item.Recv == nil && !symbol.Exported()
+	isPrivate := item.Recv == nil && !symbol.Exported()
 
-	if privateFunction && item.Type.TypeParams == nil && !file.HasConstraints() {
+	if isPrivate && item.Type.TypeParams == nil && !file.HasConstraints() {
 		callable.Wrapper = decl.forwardsUnchanged(file.Package, item)
 	}
 

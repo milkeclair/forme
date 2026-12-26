@@ -67,7 +67,7 @@ func (checks review) visit(block *ssa.BasicBlock) {
 			continue
 		}
 
-		if prior, seen := checks.verified[key]; seen && !prior {
+		if wasVerified, hasRecord := checks.verified[key]; hasRecord && !wasVerified {
 			continue
 		}
 

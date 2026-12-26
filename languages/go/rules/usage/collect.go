@@ -17,8 +17,8 @@ func (roots entryPoints) surface(files []facts.Source, scope facts.Scope) facts.
 
 	// ファイルの並びに左右されないよう、利用箇所を調べる前に宣言を揃える。
 	for _, file := range production {
-		entry := scope[file.Path].Entry || scope[file.Path].Declared
-		surface.Functions = append(surface.Functions, functions.collect(file, entry)...)
+		isEntry := scope[file.Path].Entry || scope[file.Path].Declared
+		surface.Functions = append(surface.Functions, functions.collect(file, isEntry)...)
 		surface.Files = append(surface.Files, names.collect(file, scope[file.Path].Entry))
 		tables.collect(file.File, file.TypesInfo)
 	}

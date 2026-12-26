@@ -26,6 +26,7 @@ func (body testBody) inputs(node ast.Node) map[types.Object]bool {
 		switch item := child.(type) {
 		case *ast.FuncLit:
 			return false
+
 		case *ast.Ident:
 			if symbol := body.file.TypesInfo.Uses[item]; symbol != nil {
 				inputs[symbol] = true
@@ -50,8 +51,8 @@ func (body testBody) uses(assign *ast.AssignStmt, inputs map[types.Object]bool) 
 }
 
 func (body testBody) produces(expr ast.Expr) bool {
-	call, called := expr.(*ast.CallExpr)
-	if !called {
+	call, isCall := expr.(*ast.CallExpr)
+	if !isCall {
 		return false
 	}
 

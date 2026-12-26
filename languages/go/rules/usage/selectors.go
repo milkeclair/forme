@@ -13,8 +13,8 @@ func (scan surfaceScanner) isParameter(value ast.Expr) bool {
 		return false
 	}
 
-	name, named := ast.Unparen(value).(*ast.Ident)
-	if !named {
+	name, isNamed := ast.Unparen(value).(*ast.Ident)
+	if !isNamed {
 		return false
 	}
 
@@ -60,8 +60,10 @@ func (scan surfaceScanner) collectUses() [][]string {
 			if target := scan.functions[symbol]; target != nil {
 				target.Users = append(target.Users, scan.file.Location(item.Pos()))
 			}
+
 		case *ast.CallExpr:
 			options = scan.mapChoices(item)
+
 		case *ast.SwitchStmt:
 			options = scan.switchChoices(item)
 		}

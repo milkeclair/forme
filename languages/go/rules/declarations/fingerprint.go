@@ -63,8 +63,8 @@ func normalizedNames(pkg *packages.Package, item *ast.FuncDecl) map[int]string {
 		// 局所変数の改名は同一視し、フィールドや呼び出し先は区別する。
 		variable, isVariable := symbol.(*types.Var)
 
-		local := symbol.Pos() >= item.Pos() && symbol.Pos() < item.End()
-		if isVariable && !variable.IsField() && local {
+		isLocal := symbol.Pos() >= item.Pos() && symbol.Pos() < item.End()
+		if isVariable && !variable.IsField() && isLocal {
 			if ids[symbol] == "" {
 				ids[symbol] = "$" + strconv.Itoa(len(ids))
 			}

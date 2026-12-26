@@ -17,9 +17,9 @@ func inspectType(file facts.Source, item *ast.TypeSpec) {
 	}
 
 	if item.Assign.IsValid() {
-		_, simple := item.Type.(*ast.Ident)
+		_, isSimple := item.Type.(*ast.Ident)
 		file.AddFact(file.Location(item.Pos()), &facts.Alias{
-			Exposed: item.Name.IsExported(), Simple: simple, Generic: item.TypeParams != nil,
+			Exposed: item.Name.IsExported(), Simple: isSimple, Generic: item.TypeParams != nil,
 		})
 
 		return
@@ -39,10 +39,10 @@ func checkShapeConversion(file facts.Source, item *ast.CallExpr) {
 		return
 	}
 
-	target, namedTarget := file.TypesInfo.TypeOf(item).(*types.Named)
+	target, isNamedTarget := file.TypesInfo.TypeOf(item).(*types.Named)
 
-	source, namedSource := file.TypesInfo.TypeOf(item.Args[0]).(*types.Named)
-	if !namedTarget || !namedSource || types.Identical(target, source) {
+	source, isNamedSource := file.TypesInfo.TypeOf(item.Args[0]).(*types.Named)
+	if !isNamedTarget || !isNamedSource || types.Identical(target, source) {
 		return
 	}
 
@@ -125,6 +125,7 @@ func (slot signatureSlot) analyzeUsage(param *types.Var, fieldCount int) paramet
 				usage.fieldReads++
 				usage.fields[selection.Index()[0]] = true
 			}
+
 		case *ast.CallExpr:
 			target := localCallee(slot.file.Package, expr)
 
@@ -153,5 +154,20 @@ func (usage parameterUsage) recordForwarding(report *facts.Report) {
 
 	for _, edge := range usage.forwards {
 		report.AddFact(edge.File, edge)
+	}
+}
+
+func collectInline(file facts.Source, fields *ast.FieldList) {
+	if fields == nil {
+		return
+	}
+
+	for _, field := range fields.List {
+		shape, ok := ast.Unparen(field.Type).(*ast.StructType)
+		if !ok {
+			continue
+		}
+
+		file.AddFact(file.Location(shape.Pos()), &facts.InlineFields{Count: shape.Fields.NumFields()})
 	}
 }

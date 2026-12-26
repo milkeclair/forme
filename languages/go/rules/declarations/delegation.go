@@ -11,8 +11,8 @@ import (
 type definition struct{ symbol *types.Func }
 
 func (decl definition) forwardsUnchanged(pkg *packages.Package, item *ast.FuncDecl) bool {
-	entry := item.Name.Name == facts.MainName && pkg.Name == facts.MainName
-	if item.Name.Name == "init" || entry || len(item.Body.List) != 1 {
+	isEntry := item.Name.Name == facts.MainName && pkg.Name == facts.MainName
+	if item.Name.Name == "init" || isEntry || len(item.Body.List) != 1 {
 		return false
 	}
 
@@ -49,6 +49,7 @@ func directCall(statement ast.Stmt) *ast.CallExpr {
 		if len(stmt.Results) == 1 {
 			expr = stmt.Results[0]
 		}
+
 	case *ast.ExprStmt:
 		expr = stmt.X
 	}
