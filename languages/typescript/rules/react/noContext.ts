@@ -1,5 +1,6 @@
 import type { Node } from "typescript/ast";
 import * as is from "typescript/ast/is";
+import type { Fact } from "../../../../tooling/policies/subject";
 import type { Graph } from "../../engines/compiler/graph/inspect";
 import { authored } from "../../engines/compiler/references/authored";
 import type { FileIndex } from "../../engines/compiler/references/indexFile";
@@ -90,11 +91,9 @@ export const noContext = (graph: Pick<Graph, "modules">) => {
 			.filter(
 				(node) => is.isCallExpression(node) && factory(index, node.expression),
 			)
-			.map((node) => ({
+			.map<Fact>((node) => ({
 				file: location(node),
-				rule: "react/noContext",
-				message:
-					"自作の Context を作成せず、必要な値を Props で渡してください。",
+				subject: { kind: "contextFactory" },
 			})),
 	);
 };

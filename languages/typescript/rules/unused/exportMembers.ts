@@ -1,51 +1,38 @@
-import type { Finding } from "../../../../tooling/diagnostics/report";
+import type { Fact } from "../../../../tooling/policies/subject";
 import type { Graph } from "../../engines/compiler/graph/inspect";
 import { objects } from "../../engines/compiler/references/objects";
 
-const missing = (
-	used: Set<string>,
-	item: ReturnType<typeof objects>[number],
-) => {
-	const prefix = `${item.key}.`;
-
-	if (
-		used.has(`${prefix}*`) ||
-		![...used].some((name) => name.startsWith(prefix))
-	) {
-		return [];
-	}
-
-	return item.fields
-		.map((field) => prefix + field.name)
-		.filter((name) => !used.has(name));
-};
-
 export const exportMembers = (graph: Graph) => {
-	const findings: Finding[] = [];
+	const inputs: Fact[] = [];
 
 	for (const [file, item] of graph.modules) {
 		const used = graph.production.references.get(file);
 
-		if (!used || used.has("*") || graph.roots.published.has(file)) {
+		if (!used) {
 			continue;
 		}
 
-		const missingKeys = objects(item.index).flatMap((entry) =>
-			missing(used, entry),
-		);
+		for (const entry of objects(item.index)) {
+			const prefix = `${entry.key}.`;
+			const selected = [...used].some((name) => name.startsWith(prefix));
+			const wildcard = used.has("*") || used.has(`${prefix}*`);
 
-		for (const member of missingKeys) {
-			const test = graph.tests.references.get(file);
-			const reason = test?.has(member)
-				? "テストからのみ参照されています。"
-				: "本番から参照されていません。";
-			findings.push({
-				file,
-				rule: "unused/exportMembers",
-				message: `${member} は${reason}`,
-			});
+			for (const field of entry.fields) {
+				const name = prefix + field.name;
+				inputs.push({
+					file,
+					subject: {
+						kind: "memberUse",
+						name,
+						shipped: selected,
+						published: graph.roots.published.has(file),
+						referenced: wildcard || used.has(name),
+						tested: graph.tests.references.get(file)?.has(name) ?? false,
+					},
+				});
+			}
 		}
 	}
 
-	return findings;
+	return inputs;
 };

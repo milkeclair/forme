@@ -1,3 +1,4 @@
+import facts.script
 import Lean.Data.Json
 
 open Lean
@@ -48,3 +49,7 @@ inductive Observation where
   | hypothesis (typed : Bool)
   | simplify (onlyFlag : Bool)
   | extraBlank
+  | methods (item : MethodUse)
+  | renamed (name target : String)
+  | moduleFile (name : String) (typeOnly : Bool)
+  | contextFactory

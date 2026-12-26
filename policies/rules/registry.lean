@@ -1,3 +1,4 @@
+import rules.typescript
 import rules.proofs
 import rules.spacing.adjacency
 import rules.functions.limits
@@ -31,7 +32,9 @@ def goRules := [unusedPackages, unusedFunctions, testOnly, Limits.returnCount,
 
 def leanRules := ProofStyle.rules ++ SpacingPolicy.rules
 
-def additional := [overlappingShape, inlineProps] ++ leanRules
+def typescriptRules := [overlappingShape, inlineProps, duplicateShape] ++ Script.checks
+
+def additional := [overlappingShape, inlineProps] ++ Script.checks ++ leanRules
 
 def rules : List Rule := [
   lineCount,

@@ -1,3 +1,4 @@
+import rules.unused.script
 import facts.subject
 import Std.Data.HashMap
 
@@ -32,15 +33,23 @@ private def edits (facts : Array Fact) (items : Array Json) := Id.run do
 
   return changes
 
+private def message (subject : Option Subject) (fallback : String) : String :=
+  match subject with
+  | some (.script usage) => Script.message usage fallback
+  | some (.observed (.methods item)) => fallback ++ " " ++ String.intercalate ", " item.names.toList
+  | some (.observed (.renamed name _)) => name ++ " " ++ fallback
+  | _ => fallback
+
 def findings (rules : List Rule) (input : Array Fact × Array Json) : Json :=
   let (facts, items) := input
   let changes := edits facts items
+  let subjects := Std.HashMap.ofList (facts.toList.map fun fact => (fact.id, fact.subject))
   Json.arr <| rules.toArray.flatMap fun rule =>
     (rule.run facts).map fun id => Json.mkObj [
       ("rule", toJson rule.name),
       ("id", toJson id),
       ("edit", toJson changes[id]?),
-      ("message", toJson rule.message)
+      ("message", toJson (message subjects[id]? rule.message))
     ]
 
 private theorem uncertain_unchanged (gap : TestFlow.Gap) (line : Option Nat)

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Fact } from "../../../../tooling/policies/subject";
 import type { Graph } from "../../engines/compiler/graph/inspect";
 import { manifest } from "../../engines/compiler/graph/manifest";
 
@@ -31,36 +32,25 @@ export const unusedDependencies = ({
 			.join(" ")
 			.split(/[\s;&|]+/),
 	);
-	// forme check 自身が導入先から読み込むツールも使用中とする。
-	const used = [
-		"@biomejs/biome",
-		"typescript",
-		"@milkeclair/forme",
-		...production.packages,
-		...tests.packages,
-	];
+
+	const used = [...production.packages, ...tests.packages];
 	const config = biomeConfig();
+	const imported = (name: string) =>
+		used.some((path) => path === name || path.startsWith(`${name}/`));
 
-	const unused = (name: string) => {
-		if (used.some((path) => path === name || path.startsWith(`${name}/`))) {
-			return false;
-		}
+	return names.map<Fact>((name) => {
+		const target = name.slice("@types/".length);
 
-		if (name.startsWith("@types/")) {
-			const target = name.slice("@types/".length);
-
-			return (
-				!types.includes(target) &&
-				!used.some((path) => path === target || path.startsWith(`${target}/`))
-			);
-		}
-
-		return !config.includes(`"${name}/`) && !usesTool(name, commands);
-	};
-
-	return names.filter(unused).map((name) => ({
-		file: "package.json",
-		rule: "unused/dependencies",
-		message: `${name} の利用が見つかりません。`,
-	}));
+		return {
+			file: "package.json",
+			subject: {
+				kind: "packageUse",
+				name,
+				imported: imported(name),
+				typeUse: types.includes(target) || imported(target),
+				configured: config.includes(`"${name}/`),
+				command: usesTool(name, commands),
+			},
+		};
+	});
 };

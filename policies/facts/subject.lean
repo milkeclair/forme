@@ -105,6 +105,7 @@ structure FunctionUsage where
   deriving FromJson
 
 inductive Subject where
+  | script (usage : ScriptUsage)
   | observed (info : Observation)
   | testLine (row : TestFlow.Statement)
   | testGap (gap : TestFlow.Gap)

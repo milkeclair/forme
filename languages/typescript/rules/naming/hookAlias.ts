@@ -1,12 +1,11 @@
 import type { Node } from "typescript/ast";
 import * as is from "typescript/ast/is";
 import type { Checker } from "typescript/sync";
+import type { Fact } from "../../../../tooling/policies/subject";
 import type { Graph } from "../../engines/compiler/graph/inspect";
 import { authored } from "../../engines/compiler/references/authored";
 import { location } from "../../engines/compiler/references/location";
 import { namedFunction } from "../../engines/compiler/references/namedFunction";
-
-const hook = /^use(?:[A-Z0-9]|$)/;
 
 const original = (node: Node, checker: Checker) => {
 	if (is.isImportSpecifier(node) && !is.isTypeOnlyImportDeclaration(node)) {
@@ -44,10 +43,10 @@ const original = (node: Node, checker: Checker) => {
 
 export const hookAlias = (graph: Pick<Graph, "modules">) => {
 	return authored(graph).flatMap(({ nodes, checker }) =>
-		nodes.flatMap((node) => {
+		nodes.flatMap<Fact>((node) => {
 			const name = original(node, checker);
 
-			if (!name || !hook.test(name) || !("name" in node) || !node.name) {
+			if (!name || !("name" in node) || !node.name) {
 				return [];
 			}
 
@@ -56,8 +55,7 @@ export const hookAlias = (graph: Pick<Graph, "modules">) => {
 			if (
 				typeof target !== "object" ||
 				!("text" in target) ||
-				typeof target.text !== "string" ||
-				hook.test(target.text)
+				typeof target.text !== "string"
 			) {
 				return [];
 			}
@@ -65,8 +63,7 @@ export const hookAlias = (graph: Pick<Graph, "modules">) => {
 			return [
 				{
 					file: location(node),
-					rule: "naming/hookAlias",
-					message: `${name} の別名も use で始まる Hook 名にしてください。`,
+					subject: { kind: "renamed", name, target: target.text },
 				},
 			];
 		}),
