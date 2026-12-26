@@ -61,7 +61,7 @@ def observations (facts : Array Fact) := facts.filterMap fun fact => do
     | .phases left right => (toJson left, toJson right)
 
   return json% {"id":$(fact.id),"before":$before,"after":$after,"confirmed":$(gap.confirmed),
-    "reason":$(gap.reason),"insert":$(gap.insert)}
+    "reason":$(gap.reason)}
 
 private inductive Kind where
   | cases | phases

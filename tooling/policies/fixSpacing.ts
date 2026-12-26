@@ -3,20 +3,20 @@ import { resolve } from "node:path";
 
 interface Edit {
 	file: string;
-	insert?: number;
+	edit?: { line: number; remove: boolean } | null;
 }
 
 export const fixSpacing = (findings: Edit[], directory = ".") => {
 	const changes = new Map<string, Set<number>>();
 
-	for (const { file, insert } of findings) {
-		if (!insert) {
+	for (const { file, edit } of findings) {
+		if (!edit) {
 			continue;
 		}
 
 		const path = resolve(directory, file.replace(/:\d+:\d+$/, ""));
 		const lines = changes.get(path) ?? new Set<number>();
-		lines.add(insert);
+		lines.add(edit.line);
 		changes.set(path, lines);
 	}
 

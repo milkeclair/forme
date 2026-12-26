@@ -45,7 +45,7 @@ const gaps = (node: Block | SourceFile) => {
 			facts.push({
 				file: location(current),
 				subject: { kind: "spacing", adjacent, declarations: run.length },
-				insert: gap.includes("\n") ? line + 2 : undefined,
+				line: gap.includes("\n") ? line + 2 : undefined,
 			});
 		}
 	}

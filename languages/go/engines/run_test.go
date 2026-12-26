@@ -144,7 +144,7 @@ func verifyFacts(t *testing.T, items []facts.Fact) {
 			extracted["parameters"] = max(extracted["parameters"], fact.Parameters)
 		case *facts.Spacing:
 			if fact.Adjacent {
-				extracted["insert"] = fact.Insert
+				extracted["line"] = fact.Line
 			}
 		}
 	}
@@ -158,7 +158,7 @@ func verifyFacts(t *testing.T, items []facts.Fact) {
 		"unused":      3,
 		"parameters":  2,
 		"arguments":   2,
-		"insert":      16,
+		"line":        16,
 	}
 	if !maps.Equal(extracted, expected) {
 		t.Fatal(extracted)

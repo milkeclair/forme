@@ -23,7 +23,7 @@ func collectDeclarationRuns(file facts.Source, list []ast.Stmt) {
 
 		count++
 		if count > 1 {
-			file.AddFact(file.Location(stmt.Pos()), &facts.Spacing{Declarations: count, Insert: line})
+			file.AddFact(file.Location(stmt.Pos()), &facts.Spacing{Declarations: count, Line: line})
 		}
 
 		previousEnd = file.Fset.PositionFor(stmt.End(), false).Line
@@ -56,7 +56,7 @@ func collectFunctionGaps(file facts.Source) {
 
 			line := file.Fset.PositionFor(start, false).Line
 			if line == file.Fset.PositionFor(previous.End(), false).Line+1 {
-				file.AddFact(file.Location(start), &facts.Spacing{Insert: line, Adjacent: true})
+				file.AddFact(file.Location(start), &facts.Spacing{Line: line, Adjacent: true})
 			}
 		}
 

@@ -26,7 +26,7 @@
 		"check": "bun run build && node dist/forme.js check && bun test",
 		"build": "bun release/build/local.ts && bun run bundle",
 		"prepack": "bun run build",
-		"bundle": "bun release/build/inspect.ts && dist/policies --catalog > dist/catalog.json && bun build cli/bin/main.ts --target=node --outfile=dist/forme.js"
+		"bundle": "bun release/build/biome.ts && bun release/build/inspect.ts && dist/policies --catalog > dist/catalog.json && bun build cli/bin/main.ts --target=node --outfile=dist/forme.js"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",

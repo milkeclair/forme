@@ -1,15 +1,32 @@
 import {
-	type AnyJsModuleItem,
 	ast,
 	defineRule,
+	type JsAstNode,
 	registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 import { blank } from "./blank.ts";
 
-type Gap = { previous: AnyJsModuleItem; current: AnyJsModuleItem };
+const control = new Set<JsAstNode["kind"]>([
+	"JS_IF_STATEMENT",
+	"JS_SWITCH_STATEMENT",
+	"JS_FOR_STATEMENT",
+	"JS_FOR_IN_STATEMENT",
+	"JS_FOR_OF_STATEMENT",
+	"JS_WHILE_STATEMENT",
+	"JS_DO_WHILE_STATEMENT",
+]);
+
+const kind = (node: JsAstNode) => {
+	if (control.has(node.kind)) {
+		return "control";
+	}
+
+	return node.kind === "JS_RETURN_STATEMENT" ? "returning" : "plain";
+};
 
 export const requireBlank = (options: {
-	when: (gap: Gap) => boolean;
+	rule: "beforeReturn" | "aroundControl";
 	message: string;
 }) => {
 	return defineRule({
@@ -23,7 +40,7 @@ export const requireBlank = (options: {
 
 				if (
 					previous &&
-					options.when({ previous, current }) &&
+					lookup[options.rule].includes(`${kind(previous)}/${kind(current)}`) &&
 					!blank(current)
 				) {
 					registerDiagnostic(current, "error", options.message);

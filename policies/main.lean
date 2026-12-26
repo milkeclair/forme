@@ -1,3 +1,4 @@
+import protocol.biome
 import rules.files.review
 import rules.modules.fileCycles
 import protocol.request
@@ -20,7 +21,7 @@ private def analyze (input : Json) : Except String Json := do
     Fact.mk (items.size + index) (.moduleBoundary decision)
 
   return Json.mkObj [
-    ("diagnostics", findings (rules ++ goRules ++ additional) (view.facts ++ checks ++ issues)),
+    ("diagnostics", findings (rules ++ goRules ++ additional) (view.facts ++ checks ++ issues, items)),
     ("fileCycles", toJson (fileCycles facts)),
     ("gaps", toJson (TestFlow.observations facts)),
     ("layout", toJson layout),
@@ -31,9 +32,15 @@ private def analyze (input : Json) : Except String Json := do
   ]
 
 def main (args : List String) : IO Unit := do
+  if args == ["--biome"] then
+    IO.println Biome.table.compress
+
+    return
+
   if args == ["--catalog"] then
     IO.println (Json.mkObj [
       ("common", toJson ((rules.map metadata) ++ Organization.catalog ++ FileRoles.catalog)),
+      ("lean", toJson (leanRules.map metadata)),
       ("go", toJson (goRules.map metadata))
     ]).compress
 
@@ -44,5 +51,6 @@ def main (args : List String) : IO Unit := do
   if args == ["--explain"] then
     IO.println (← IO.ofExcept (analyze input)).compress
   else
-    let facts ← IO.ofExcept (fromJson? input >>= decode)
-    IO.println (findings (rules ++ goRules ++ additional) facts).compress
+    let items ← IO.ofExcept (fromJson? input)
+    let facts ← IO.ofExcept (decode items)
+    IO.println (findings (rules ++ goRules ++ additional) (facts, items)).compress

@@ -8,11 +8,11 @@ import { record } from "../../tooling/config/record";
 import { sectionFor } from "../../tooling/config/section";
 import { separations } from "../../tooling/config/separations";
 import type { Finding, Reporter } from "../../tooling/diagnostics/report";
+import { catalog } from "../../tooling/policies/catalog";
 import type { ReviewReport } from "../../tooling/policies/evaluate";
 import { analyze } from "./analyze";
 import { findings } from "./findings";
 import { inspect as custom } from "./inspect";
-import { leanRules } from "./rules";
 import { writeSpacing } from "./write";
 
 const packageRoot = (path: string) => {
@@ -127,7 +127,7 @@ const settings = () => {
 
 	return {
 		projects: new Set(projects),
-		levels: levels(section.rules ?? {}, leanRules.keys()),
+		levels: levels(section.rules ?? {}, catalog.lean),
 		boundaries: {
 			intents: projectIntents(projects, options.boundaries),
 			separations: separations(projects, options.separations),

@@ -3,7 +3,10 @@ import { fixSpacing } from "./fixSpacing";
 interface FixPlan {
 	directory: string;
 	minimumPasses: number;
-	inspect: () => { file: string; insert?: number }[];
+	inspect: () => {
+		file: string;
+		edit?: { line: number; remove: boolean } | null;
+	}[];
 }
 
 // 整形と空行の規約が競合しても終了し、残った違反は最後の読み取り専用検査に任せる。
