@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 
 export const noReexport = defineRule({
 	query: ast("JS_EXPORT_NAMED_FROM_CLAUSE"),
@@ -6,7 +7,7 @@ export const noReexport = defineRule({
 		if (
 			!node.typeToken &&
 			node.specifiers.some(
-				(entry) => !entry.typeToken && entry.text !== "default",
+				(entry) => !entry.typeToken && entry.text !== lookup.exports.exception,
 			)
 		) {
 			registerDiagnostic(

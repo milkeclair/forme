@@ -25,6 +25,11 @@ const kind = (node: JsAstNode) => {
 	return node.kind === "JS_RETURN_STATEMENT" ? "returning" : "plain";
 };
 
+const matches = (
+	allowed: readonly string[],
+	pair: { previous: JsAstNode; current: JsAstNode },
+) => allowed.includes(`${kind(pair.previous)}/${kind(pair.current)}`);
+
 export const requireBlank = (options: {
 	rule: "beforeReturn" | "aroundControl";
 	message: string;
@@ -40,7 +45,7 @@ export const requireBlank = (options: {
 
 				if (
 					previous &&
-					lookup[options.rule].includes(`${kind(previous)}/${kind(current)}`) &&
+					matches(lookup[options.rule], { previous, current }) &&
 					!blank(current)
 				) {
 					registerDiagnostic(current, "error", options.message);

@@ -1,7 +1,8 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 
 export const noDynamicImport = defineRule({
-	query: ast("JS_IMPORT_CALL_EXPRESSION"),
+	query: ast(...lookup.syntax.imports),
 	run(node) {
 		registerDiagnostic(
 			node,

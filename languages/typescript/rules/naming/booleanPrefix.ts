@@ -1,6 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 
-const prefix = /^(is|has|can|should|will|did|was|needs)[A-Z]/;
+const prefix = new RegExp(lookup.names.boolean);
 
 export const booleanPrefix = defineRule({
 	query: ast("JS_VARIABLE_DECLARATOR", "JS_FORMAL_PARAMETER"),

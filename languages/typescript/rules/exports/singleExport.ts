@@ -1,5 +1,6 @@
 import type { AnyJsExportClause, JsModule } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 
 const valueCount = (clause: AnyJsExportClause | undefined) => {
 	if (
@@ -52,7 +53,7 @@ const checkModule = (node: JsModule) => {
 		0,
 	);
 
-	if (count > 1) {
+	if (!lookup.exports.allowedCounts[count]) {
 		registerDiagnostic(
 			exports[exports.length - 1],
 			"error",

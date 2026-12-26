@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 
 const table = execFileSync("dist/policies", ["--biome"], { encoding: "utf8" });
 const target = "languages/typescript/rules/decisions/lookup.ts";
-const source = `export const lookup = ${table.trim()};\n`;
+const source = `export const lookup = ${table.trim()} as const;\n`;
 const formatted = execFileSync(
 	process.execPath,
 	[
 		"node_modules/@biomejs/biome/bin/biome",
 		"format",
+		"--config-path=languages/typescript/engines/biome/base.json",
 		`--stdin-file-path=${target}`,
 	],
 	{ input: source, encoding: "utf8" },
