@@ -10,6 +10,8 @@ private def resolveRole (role : Role) (kind : Option String) : Except String Rol
 
   return ⟨if value == "group" then .group else .unit, s!"設定による指定（{role.reason}）"⟩
 
+private def mixed (kinds : List Kind) := kinds.contains .group && kinds.contains .unit
+
 private def compareSiblings (ctx : Index) (review : Directory × Plan) : Array String := Id.run do
   let (dir, current) := review
   let folder := ctx.folders.getD dir {}
@@ -37,7 +39,7 @@ private def compareSiblings (ctx : Index) (review : Directory × Plan) : Array S
       if role.kind == .unknown then
         errors := errors.push s!"{path} の役割を modules.boundaries の kind と why で指定してください。"
 
-  if kinds.contains .group && kinds.contains .unit then
+  if mixed kinds then
     errors := errors.push "兄弟の抽象度が一致していません。"
 
   if errors.isEmpty then return #[]
@@ -85,3 +87,7 @@ theorem fixed_role (role : Role) (kind : String) (known : role.kind ≠ .unknown
     (resolveRole role (some kind)).toOption = none := by
   simp only [resolveRole, ne_eq, known, not_false_eq_true, ↓reduceIte, beq_iff_eq, bind_pure_comp]
   rfl
+
+private theorem mixed_siblings (kinds : List Kind) :
+    mixed kinds = true ↔ .group ∈ kinds ∧ .unit ∈ kinds := by
+  simp only [mixed, Bool.and_eq_true, List.contains_iff_mem]

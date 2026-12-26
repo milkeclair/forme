@@ -17,6 +17,9 @@ private def clients (ctx : Context) : Index := Id.run do
 
   return users
 
+private def exposed (callers : Names) (external : List String) :=
+  !external.isEmpty && external.all callers.contains
+
 private def inspect (ctx : Context) : Array Problem := Id.run do
   let users := clients ctx
   let mut issues := #[]
@@ -29,7 +32,7 @@ private def inspect (ctx : Context) : Array Problem := Id.run do
     let [entry] := localUses | continue
     let callers := members users entry
 
-    if external.isEmpty || !external.all callers.contains then continue
+    if !exposed callers external then continue
 
     let independent := callers.toList.any fun name => !inside name && !external.contains name
 
@@ -43,5 +46,13 @@ private def inspect (ctx : Context) : Array Problem := Id.run do
 
 def exposedImplementation : Policy :=
   ⟨"modules/exposedImplementation", "入口と内部処理の二重利用です。", inspect⟩
+
+private theorem double_use (callers : Names) (external : List String)
+    (hit : exposed callers external = true) :
+    external ≠ [] ∧ ∀ name ∈ external, callers.contains name = true := by
+  simp only [exposed, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, List.isEmpty_eq_false_iff, ne_eq,
+    List.all_eq_true, Std.HashSet.contains_iff_mem] at hit
+
+  exact hit
 
 end Organization

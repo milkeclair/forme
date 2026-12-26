@@ -88,4 +88,15 @@ private def inspect (ctx : Context) : Array Problem := Id.run do
 def scatteredUse : Policy :=
   ⟨"modules/scatteredUse", "複数の利用元で部品の分散が繰り返されています。", inspect⟩
 
+private theorem distinct_uses (tests : Names) (uses : Array (String × Names))
+    (hit : repeated tests uses = true) :
+    ∃ first ∈ uses, ∃ second ∈ uses, first.1 ≠ second.1 ∧
+      tests.contains first.1 = tests.contains second.1 ∧
+      ∀ name ∈ first.2.toList, second.2.contains name = false := by
+  simp only [repeated, Array.any_eq_true', Bool.and_eq_true, bne_iff_ne, beq_iff_eq,
+    Bool.not_eq_true', List.any_eq_false, Bool.not_eq_true] at hit
+  obtain ⟨first, left, second, right, ⟨different, same⟩, disjoint⟩ := hit
+
+  exact ⟨first, left, second, right, different, same, disjoint⟩
+
 end Organization

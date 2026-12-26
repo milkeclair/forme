@@ -6,7 +6,7 @@ inductive Judgment where
   | satisfied
   | unsatisfied
   | unknown
-  deriving BEq
+  deriving DecidableEq
 
 open Judgment
 
@@ -71,5 +71,36 @@ theorem missing_evidence (conditions : List Judgment) (openCase : conditions.con
 
 theorem incomplete_condition (holds : Bool) : decideCondition false holds = unknown := by
   rfl
+
+private theorem reported_path (item : Aggregation) (path : GenerationPath)
+    (hit : witness item = some path) :
+    item.excluded = none ∧ path ∈ item.paths ∧ assess path = satisfied := by
+  unfold witness at hit
+  split at hit
+  · contradiction
+
+  · next allowed =>
+    have member : path ∈ item.paths := Array.mem_of_find?_eq_some hit
+    have accepted : (assess path == satisfied) = true := Array.find?_some (p := fun value => assess value == satisfied) hit
+    simp only [Bool.not_eq_true, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none,
+      beq_iff_eq] at allowed accepted
+
+    exact ⟨allowed, member, accepted⟩
+
+private theorem holds_iff (known holds : Bool) :
+    decideCondition known holds = satisfied ↔ known = true ∧ holds = true := by
+  cases known <;> cases holds <;> decide
+
+private theorem all_three (construction sources types : Judgment) :
+    conjunction [construction, sources, types] = satisfied ↔
+      construction = satisfied ∧ sources = satisfied ∧ types = satisfied := by
+  cases construction <;> cases sources <;> cases types <;> decide
+
+private theorem mixed_path (path : GenerationPath) (hit : assess path = satisfied) :
+    0 < path.constructed ∧ 2 ≤ path.sources.eraseDups.length ∧ path.types.eraseDups.length = 1 := by
+  simp only [assess, all_three, holds_iff, decide_eq_true_eq, beq_iff_eq] at hit
+  obtain ⟨⟨_, built⟩, ⟨_, many⟩, _, same⟩ := hit
+
+  exact ⟨built, many, same⟩
 
 end Organization

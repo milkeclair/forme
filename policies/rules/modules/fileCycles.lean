@@ -50,11 +50,28 @@ private def visit (step : Visit) : Nat → Search
 
     return targets.foldl (fun acc target => visit ⟨graph, path.push file, acc, target⟩ depth) next
 
+private def closedPath (graph : FileGraph) (cycle : Array String) :=
+  let path := cycle.toList
+  cycle.size > 1 && path.head? == path.getLast? &&
+    (path.zip path.tail).all fun (source, target) =>
+      (graph.imports.getD source #[]).contains target
+
 private def scan (graph : FileGraph) : Array (Array String) :=
   -- 同じ頂点を再訪した時点で探索を止めるので、出発点数に最後の1辺を足せば十分。
   let depth := graph.sources.size + 1
   let search := graph.sources.foldl (fun acc file => visit ⟨graph, #[], acc, file⟩ depth) {}
-  search.cycles
+  search.cycles.filter (closedPath graph)
 
 def fileCycles (facts : Array Fact) :=
   scan (fileGraph facts (test := false)) ++ scan (fileGraph facts (test := true))
+
+private theorem cycle_edges (graph : FileGraph) (cycle : Array String)
+    (reported : cycle ∈ scan graph) :
+    cycle.size > 1 ∧ cycle.toList.head? = cycle.toList.getLast? ∧
+    ∀ link ∈ cycle.toList.zip cycle.toList.tail,
+      (graph.imports.getD link.1 #[]).contains link.2 = true := by
+  have valid : closedPath graph cycle = true := (Array.mem_filter.mp reported).2
+  simp only [closedPath, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at valid
+  obtain ⟨⟨length, closed⟩, edges⟩ := valid
+
+  exact ⟨length, closed, edges⟩

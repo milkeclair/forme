@@ -66,6 +66,19 @@ private def route (next : Index) (starts : Names) : Option (List String) := Id.r
 
   return none
 
+private def directEdge (parts : Components) (edge : String × String) :=
+  parts.edges[edge]?.any fun site =>
+    site.direct && parts.key[site.owner]? == some edge.1 && parts.key[site.target]? == some edge.2
+
+private def verified (parts : Components) (path : List String) : Bool :=
+  match path.head?, path.getLast? with
+  | some first, some last =>
+    first != last && sourcePath first == sourcePath last &&
+      path.tail.any (fun name => sourcePath name != sourcePath first) &&
+      (path.zip path.tail).all (directEdge parts)
+
+  | _, _ => false
+
 private def explain (nodes : Std.HashMap String Routine) (trace : Components × List String) : Finding :=
   let (parts, path) := trace
   let groups := path.map fun key => describe nodes (members parts.groups key)
@@ -84,9 +97,24 @@ def levels (graph : Graph) : Std.HashMap String Finding := Id.run do
 
     if starts.size < 2 then continue
 
-    if let some path := route parts.next starts then
+    if let some path := (route parts.next starts).filter (verified parts) then
       results := results.insert file (explain graph.nodes (parts, path))
 
   return results
+
+private theorem path_evidence (parts : Components) (path : List String)
+    (hit : verified parts path = true) :
+    ∃ first last, path.head? = some first ∧ path.getLast? = some last ∧ first ≠ last ∧
+      sourcePath first = sourcePath last ∧ (∃ name ∈ path.tail, sourcePath name ≠ sourcePath first) ∧
+      ∀ edge ∈ path.zip path.tail, directEdge parts edge = true := by
+  unfold verified at hit
+  split at hit
+  · next first last start finish =>
+    simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq, List.any_eq_true, List.all_eq_true] at hit
+    obtain ⟨⟨⟨different, same⟩, outside⟩, edges⟩ := hit
+
+    exact ⟨first, last, start, finish, different, same, outside, edges⟩
+
+  · contradiction
 
 end FileRoles
