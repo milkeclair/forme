@@ -4,6 +4,18 @@ namespace ProofStyle
 
 private def tooDeep (depth : Nat) := decide (depth > 1)
 
+def trusted := ["propext", "Classical.choice", "Quot.sound"]
+
+def noAxiom : Rule :=
+  ⟨"proofs/noAxiom", "証明を伴わない公理宣言です。", selectFacts fun
+    | .observed (.postulate _) => true
+    | _ => false⟩
+
+def trustedAxioms : Rule :=
+  ⟨"proofs/trustedAxioms", "許可されていない公理に依存しています。", selectFacts fun
+    | .observed (.proofUses _ dependencies) => dependencies.any (!trusted.contains ·)
+    | _ => false⟩
+
 def proofStyle : List Rule := [
   ⟨"proofs/explicitConclusion", "exact 内の関数適用は1段までにしてください。",
     selectFacts fun

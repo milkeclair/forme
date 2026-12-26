@@ -1,5 +1,6 @@
 import functions
 import source.syntaxChecks
+import source.trust
 
 open Lean Meta
 
@@ -128,6 +129,7 @@ private def signature (project : Project) (info : ConstantInfo) : IO String := d
 
 private def inspectCommands (commands : Array Syntax) (project : Project) : Scan (Array Link) := do
   let source ← read
+  observeTrust source.moduleName
   let table ← declarations source.moduleName
   let mut previous := Syntax.missing
   let mut cursor := 0

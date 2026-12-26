@@ -71,3 +71,51 @@ test(
 	},
 	timeout,
 );
+
+test(
+	"未使用の公理、別モジュール経由の証明、標準公理だけの証明を区別する",
+	() => {
+		const { cwd, run, write } = project();
+		try {
+			write("forme.json", JSON.stringify({ lean: {} }));
+			write(
+				"Demo/Assumed.lean",
+				`axiom premise : False
+
+axiom unused : True
+
+theorem indirect : False := premise
+`,
+			);
+			write(
+				"Demo.lean",
+				`import Demo.Assumed
+
+theorem claim : True := False.elim indirect
+
+theorem standard (a b : Prop) (h : a ↔ b) : a = b := propext h
+`,
+			);
+
+			const result = run("check", "lean", "--json");
+			const { diagnostics } = JSON.parse(result.stdout.toString());
+			const hits = (name: string) =>
+				diagnostics
+					.filter((item: { rule: string }) => item.rule === name)
+					.map((item: { file: string }) => item.file);
+
+			expect(hits("proofs/noAxiom")).toEqual([
+				"Demo/Assumed.lean:1:7",
+				"Demo/Assumed.lean:3:7",
+			]);
+			expect(hits("proofs/trustedAxioms").sort()).toEqual([
+				"Demo.lean:3:9",
+				"Demo/Assumed.lean:5:9",
+			]);
+			expect(result.stdout.toString()).toContain("premise");
+		} finally {
+			rmSync(cwd, { recursive: true, force: true });
+		}
+	},
+	timeout,
+);

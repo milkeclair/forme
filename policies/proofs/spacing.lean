@@ -124,4 +124,20 @@ theorem tests : Evidence Specification.tests TestFlow.betweenTestCases := by
   · refine ⟨#[⟨0, .testGap ⟨.cases, true, ⟨1, 3, true⟩, ""⟩⟩], ?_⟩
     decide +kernel
 
+theorem noAxiom : Evidence Specification.noAxiom ProofStyle.noAxiom := by
+  refine ⟨rfl, selection _, ?_, ?_⟩
+  · refine ⟨#[⟨0, .observed (.postulate "assumed")⟩], ?_⟩
+    decide +kernel
+
+  · refine ⟨#[⟨0, .observed (.proofUses "proved" [])⟩], ?_⟩
+    decide +kernel
+
+theorem trustedAxioms : Evidence Specification.trustedAxioms ProofStyle.trustedAxioms := by
+  refine ⟨rfl, selection _, ?_, ?_⟩
+  · refine ⟨#[⟨0, .observed (.proofUses "claim" ["propext", "assumed"])⟩], ?_⟩
+    decide +kernel
+
+  · refine ⟨#[⟨0, .observed (.proofUses "claim" ["propext", "Classical.choice", "Quot.sound"])⟩], ?_⟩
+    decide +kernel
+
 end Proof

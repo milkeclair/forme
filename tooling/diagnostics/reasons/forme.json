@@ -1,4 +1,6 @@
 {
+	"proofs/noAxiom": "根拠が必要な主張を公理として宣言すると、証明を省いたまま他の定理の前提にできます。",
+	"proofs/trustedAxioms": "別の定理や外部ライブラリを経由する仮定も結論に影響するため、依存を propext、Classical.choice、Quot.sound に限定します。",
 	"proofs/explicitConclusion": "複数の推論が exact の一行に重なると、どの中間結果が必要か分かりづらくなります。apply や have で手順を分けます。",
 	"proofs/explicitIntermediateType": "中間命題を明示すると、補題の型や実装を調べなくても次の推論の前提を読めます。",
 	"proofs/explicitSimp": "簡約に使う補題を明示すると、import や既定の補題の追加が証明に与える影響を抑えられます。",

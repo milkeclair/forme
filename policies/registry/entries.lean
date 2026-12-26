@@ -38,7 +38,8 @@ def go : List Verified := [
 
 def lean : List Verified := [
   verified Proof.conclusion, verified Proof.hypothesis, verified Proof.simplification,
-  verified Proof.returning, verified Proof.control, verified Proof.branches, verified Proof.blanks
+  verified Proof.returning, verified Proof.control, verified Proof.branches, verified Proof.blanks,
+  verified Proof.noAxiom, verified Proof.trustedAxioms
 ]
 
 private def script : List Verified := [

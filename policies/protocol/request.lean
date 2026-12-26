@@ -33,6 +33,12 @@ private def decodeSubject (item : Json) : Except String Subject := do
     return .observed (.deprecation (detail.getD (name ++ " は非推奨です。")))
   | "moduleDiff" => return .observed (.moduleDiff (← item.getObjValAs? Nat "status") (← item.getObjValAs? String "diff"))
   | "suppression" => return .observed .suppression
+  | "postulate" => return .observed (.postulate (← item.getObjValAs? String "name"))
+  | "proofUses" =>
+    let name ← item.getObjValAs? String "name"
+    let dependencies ← item.getObjValAs? (List String) "dependencies"
+
+    return .observed (.proofUses name dependencies)
   | "conclusion" => return .observed (.conclusion (← item.getObjValAs? Nat "depth"))
   | "hypothesis" => return .observed (.hypothesis (← item.getObjValAs? Bool "typed"))
   | "simplify" => return .observed (.simplify (← item.getObjValAs? Bool "onlyFlag"))

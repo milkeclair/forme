@@ -5,6 +5,7 @@ const files = [
 	"source/model",
 	"source/bindings",
 	"source/proofs",
+	"source/trust",
 	"source/spacing",
 	"source/syntaxChecks",
 	"shapes",
