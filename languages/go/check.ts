@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Reporter } from "../../tooling/diagnostics/report";
@@ -9,21 +8,6 @@ import { lint } from "./engines/lint";
 
 // hostport の修正で生じる文字列変換は、次の巡回で perfsprint が簡略化する。
 const lintPasses = 2;
-
-const tidy = (cwd: string) => {
-	const result = spawnSync("go", ["mod", "tidy", "-diff"], {
-		cwd,
-		encoding: "utf8",
-	});
-
-	if (result.error || (result.status !== 0 && !result.stdout)) {
-		throw result.error ?? Error(result.stderr);
-	}
-
-	return result.status
-		? [{ file: "go.mod", rule: "dependencies/tidy", message: result.stdout }]
-		: [];
-};
 
 const checkProject = (
 	project: string,
@@ -83,10 +67,6 @@ const checkProject = (
 
 	if (!hasAnalyzer) {
 		return;
-	}
-
-	if (settings.levels.get("dependencies/tidy") !== "off") {
-		issues.push(...tidy(project));
 	}
 
 	output.report(

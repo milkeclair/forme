@@ -110,7 +110,6 @@ const finding = (fact: Fact, { rule, message, edit }: Result) => {
 
 	const label =
 		subject.kind === "props" ||
-		subject.kind === "deprecation" ||
 		subject.kind === "packageUsage" ||
 		subject.kind === "functionUsage"
 			? `${subject.name} `

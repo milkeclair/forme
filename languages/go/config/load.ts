@@ -5,7 +5,7 @@ import { projectIntents } from "../../../tooling/config/projects";
 import { record } from "../../../tooling/config/record";
 import { sectionFor } from "../../../tooling/config/section";
 import { separations } from "../../../tooling/config/separations";
-import { goRules } from "./rules";
+import { catalog } from "../../../tooling/policies/catalog";
 
 export type Engine = "analyzer" | "golangci-lint";
 
@@ -45,7 +45,7 @@ export const load = () => {
 		},
 		engines: selected(engines),
 		projects: paths(projects),
-		levels: levels(rules, goRules),
+		levels: levels(rules, catalog.go),
 		options: {
 			generated: generated(section.generated),
 			publicEntries: paths(section.publicEntries),

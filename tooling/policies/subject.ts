@@ -119,6 +119,8 @@ type Subject =
 	| Matching
 	| { kind: "overlap"; source: number; target: number; names: string[] }
 	| { kind: "deprecation"; name: string }
+	| { kind: "deprecation"; message: string }
+	| { kind: "moduleDiff"; status: number; diff: string }
 	| { kind: "suppression" }
 	| { kind: "depth"; parents: number }
 	| { kind: "result"; count: number; trailingError: boolean }

@@ -35,6 +35,7 @@ private def edits (facts : Array Fact) (items : Array Json) := Id.run do
 
 private def message (subject : Option Subject) (fallback : String) : String :=
   match subject with
+  | some (.observed (.deprecation text)) | some (.observed (.moduleDiff _ text)) => text
   | some (.script usage) => Script.message usage fallback
   | some (.observed (.methods item)) => fallback ++ " " ++ String.intercalate ", " item.names.toList
   | some (.observed (.renamed name _)) => name ++ " " ++ fallback
