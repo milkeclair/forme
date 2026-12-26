@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../../tests/run";
 
 const check = (files: Record<string, string>) => {
 	const cwd = mkdtempSync(join(tmpdir(), "forme-unused-"));
@@ -27,7 +28,7 @@ const check = (files: Record<string, string>) => {
 			writeFileSync(join(cwd, file), source);
 		}
 
-		const result = Bun.spawnSync(
+		const result = runProcess(
 			["node", resolve("dist/forme.js"), "check", "--write"],
 			{ cwd },
 		);

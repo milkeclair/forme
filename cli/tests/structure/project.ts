@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 export const run = (files: Record<string, string>, modules: object = {}) => {
 	const cwd = mkdtempSync(join(tmpdir(), "forme-structure-"));
@@ -27,7 +28,7 @@ export const run = (files: Record<string, string>, modules: object = {}) => {
 			writeFileSync(file, content);
 		}
 
-		const result = Bun.spawnSync(
+		const result = runProcess(
 			["node", resolve("dist/forme.js"), "check", "--json"],
 			{ cwd },
 		);

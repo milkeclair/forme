@@ -2,9 +2,10 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../tests/run";
 
 const run = (cwd: string, ...args: string[]) => {
-	return Bun.spawnSync(["node", resolve("dist/forme.js"), ...args], { cwd });
+	return runProcess(["node", resolve("dist/forme.js"), ...args], { cwd });
 };
 
 test("設定のない場所から正式名と短縮名で同じ採用理由を取得できる", () => {

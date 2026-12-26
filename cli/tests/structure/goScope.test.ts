@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 const timeout = 30000;
 
@@ -47,7 +48,7 @@ func ${prefix}${name}(){}`,
 				}
 			}
 
-			const result = Bun.spawnSync(
+			const result = runProcess(
 				["node", resolve("dist/forme.js"), "check", "go/analyzer", "--json"],
 				{ cwd },
 			);

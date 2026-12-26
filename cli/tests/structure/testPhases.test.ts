@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 const lines = [
 	'import {test as spec,expect as verify} from "bun:test";',
@@ -32,7 +33,7 @@ const lines = [
 
 const execute = (cwd: string, mode: "check" | "write") => {
 	const flags = mode === "write" ? ["--write"] : [];
-	const result = Bun.spawnSync(
+	const result = runProcess(
 		["node", resolve("dist/forme.js"), "check", "--json", ...flags],
 		{ cwd },
 	);

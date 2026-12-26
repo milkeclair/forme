@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../tests/run";
 
 const roots: string[] = [];
 const preset = "@milkeclair/forme/biome";
@@ -24,7 +25,7 @@ const project = () => {
 	roots.push(cwd);
 
 	const run = (...args: string[]) => {
-		return Bun.spawnSync(["node", resolve("dist/forme.js"), ...args], {
+		return runProcess(["node", resolve("dist/forme.js"), ...args], {
 			cwd,
 			env: { ...process.env, npm_config_offline: "true" },
 		});

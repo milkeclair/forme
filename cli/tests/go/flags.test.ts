@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 const manifest = "module example.com/tags\n\ngo 1.27.0\n";
 const timeout = 60_000;
@@ -26,14 +27,15 @@ test(
 			writeFileSync(join(cwd, "main.go"), "package main\n\nfunc main() {}\n");
 			writeFileSync(join(cwd, "forme.json"), JSON.stringify({ go: {} }));
 			writeFileSync(source, tagged);
-			const result = Bun.spawnSync(command, { cwd, env });
+
+			const result = runProcess(command, { cwd, env });
 			const logs = result.stderr.toString();
 
 			expect(logs).toContain("functions/parameterObject");
 			expect(logs).toMatch(/integration_test\.go:.*\(gofumpt\)/);
 			expect(readFileSync(source, "utf8")).toBe(tagged);
 
-			const fixed = Bun.spawnSync([...command, "--write"], { cwd, env });
+			const fixed = runProcess([...command, "--write"], { cwd, env });
 
 			expect(fixed.stderr.toString()).toContain("functions/parameterObject");
 			expect(readFileSync(source, "utf8")).toContain(
