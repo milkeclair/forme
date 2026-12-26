@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../tests/run";
 
 const client = `package main
 
@@ -71,7 +72,8 @@ test(
 				join(cwd, "transport/close.go"),
 				'package transport\nimport "net/http"\nfunc Release(resp *http.Response) error {return resp.Body.Close()}\n',
 			);
-			const result = Bun.spawnSync(
+
+			const result = runProcess(
 				["node", resolve("dist/forme.js"), "check", "go"],
 				{ cwd },
 			);

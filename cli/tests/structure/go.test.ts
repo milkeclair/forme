@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 const partial = `package main
 func existing(input Item) []Item{
@@ -100,10 +101,12 @@ func main(){existing(Item{});unresolved(Item{});list();alias();deferred();loop(n
 `,
 		);
 		write("partial.go", partial);
-		const result = Bun.spawnSync(
+
+		const result = runProcess(
 			["node", resolve("dist/forme.js"), "check", "go/analyzer", "--json"],
 			{ cwd },
 		);
+
 		verify(result.stdout.toString());
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });

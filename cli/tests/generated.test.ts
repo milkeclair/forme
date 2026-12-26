@@ -9,12 +9,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../tests/run";
 
 const root = mkdtempSync(join(tmpdir(), "forme-generated-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const check = (cwd: string) => {
-	return Bun.spawnSync(["node", resolve("dist/forme.js"), "check", "--write"], {
+	return runProcess(["node", resolve("dist/forme.js"), "check", "--write"], {
 		cwd,
 	});
 };

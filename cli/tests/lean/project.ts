@@ -1,11 +1,12 @@
 import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 export const project = () => {
 	const cwd = mkdtempSync(join(tmpdir(), "forme-lean-"));
 	const run = (...args: string[]) =>
-		Bun.spawnSync(["node", resolve("dist/forme.js"), ...args], { cwd });
+		runProcess(["node", resolve("dist/forme.js"), ...args], { cwd });
 
 	const write = (name: string, source: string) =>
 		writeFileSync(join(cwd, name), source);

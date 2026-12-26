@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../tests/run";
 
 const cwd = mkdtempSync(join(tmpdir(), "forme-check-"));
 afterAll(() => rmSync(cwd, { recursive: true, force: true }));
@@ -19,7 +20,7 @@ writeFileSync(
 );
 
 const run = (...args: string[]) => {
-	return Bun.spawnSync(["node", resolve("dist/forme.js"), "check", ...args], {
+	return runProcess(["node", resolve("dist/forme.js"), "check", ...args], {
 		cwd,
 	});
 };

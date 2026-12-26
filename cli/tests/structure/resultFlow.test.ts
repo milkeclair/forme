@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 const api = `import {execute} from "./main";
 declare function scenario(title:string,body:()=>void):void;
@@ -43,7 +44,7 @@ const suite = `scenario("suite",()=>{
 });`;
 
 const inspect = (cwd: string, flags: string[]) => {
-	const output = Bun.spawnSync(
+	const output = runProcess(
 		["node", resolve("dist/forme.js"), "check", "--json", ...flags],
 		{ cwd },
 	);

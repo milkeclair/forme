@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { runProcess } from "../../../../tests/run";
 
 export const project = (
 	files: Record<string, string>,
@@ -43,7 +44,7 @@ export const project = (
 			writeFileSync(target, source);
 		}
 
-		const result = Bun.spawnSync(
+		const result = runProcess(
 			["node", resolve("dist/forme.js"), "check", "--write"],
 			{
 				cwd,

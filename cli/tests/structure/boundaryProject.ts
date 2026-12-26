@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { runProcess } from "../../../tests/run";
 
 const folders: string[] = [];
 afterEach(() => {
@@ -36,7 +37,7 @@ export const check = (files: Record<string, string>, modules: object = {}) => {
 		writeFileSync(path, content);
 	}
 
-	const result = Bun.spawnSync(
+	const result = runProcess(
 		["node", resolve("dist/forme.js"), "check", "--json", "--write"],
 		{ cwd },
 	);
