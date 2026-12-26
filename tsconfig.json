@@ -8,5 +8,5 @@
 		"allowImportingTsExtensions": true,
 		"types": ["bun"]
 	},
-	"include": ["languages", "cli", "release", "tooling"]
+	"include": ["languages", "cli", "release", "tests", "tooling"]
 }

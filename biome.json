@@ -5,6 +5,7 @@
 			"*.json",
 			"cli/**",
 			"release/**",
+			"tests/**",
 			"languages/go/**/*.ts",
 			"languages/lean/**/*.ts",
 			"tooling/**"
