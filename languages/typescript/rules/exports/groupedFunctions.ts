@@ -1,5 +1,6 @@
 import type { ObjectLiteralExpression } from "typescript/ast";
 import type { Checker, Type } from "typescript/sync";
+import type { Fact } from "../../../../tooling/policies/subject";
 import type { Graph } from "../../engines/compiler/graph/inspect";
 import { location } from "../../engines/compiler/references/location";
 import { objects } from "../../engines/compiler/references/objects";
@@ -41,24 +42,13 @@ const consumers = (graph: Pick<Graph, "production" | "modules">) => {
 	return all;
 };
 
-const separate = ({
-	names,
-	key,
-	users,
-}: {
-	names: string[];
-	key: string;
-	users: Set<string>[];
-}) => {
+const references = (
+	users: Set<string>[],
+	{ key, names }: { key: string; names: string[] },
+) => {
 	const fields = names.map((name) => `${key}.${name}`);
-	const sets = users.map((used) => fields.filter((field) => used.has(field)));
-	const active = new Set(sets.flat());
 
-	return (
-		active.size > 1 &&
-		sets.filter((set) => set.length > 0).length > 1 &&
-		sets.some((set) => set.length > 0 && set.length < active.size)
-	);
+	return users.map((used) => fields.filter((field) => used.has(field)));
 };
 
 export const groupedFunctions = (
@@ -69,24 +59,24 @@ export const groupedFunctions = (
 	return [...graph.modules].flatMap(([file, { index, isGenerated }]) => {
 		const users = [...(imports.get(file)?.values() ?? [])];
 
-		if (users.length < 2 || isGenerated || graph.roots.published.has(file)) {
+		if (!users.length || isGenerated) {
 			return [];
 		}
 
-		return objects(index).flatMap(({ node, key }) => {
+		return objects(index).map<Fact>(({ node, key }) => {
 			const names = methods(index.checker, node);
 
-			if (!separate({ names, key, users })) {
-				return [];
-			}
+			const selections = references(users, { key, names });
 
-			return [
-				{
-					file: location(node),
-					rule: "exports/groupedFunctions",
-					message: `別々に利用される関数をまとめて公開しています。 ${names.join(", ")}`,
+			return {
+				file: location(node),
+				subject: {
+					kind: "methods",
+					names,
+					selections,
+					published: graph.roots.published.has(file),
 				},
-			];
+			};
 		});
 	});
 };

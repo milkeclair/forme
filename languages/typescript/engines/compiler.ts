@@ -32,22 +32,17 @@ export const compiler = (
 			...program.getSemanticDiagnostics(),
 		]);
 
-		const enabled = Object.entries(rules.checks).filter(
-			([key]) => settings.levels.get(key) !== "off",
-		);
-
 		if (!issues.length) {
 			const graph = inspect(program, settings);
 			issues.push(
 				...lint,
-				...evaluate(collect(graph), {
+				...evaluate([...collect(graph), ...rules.checks(graph)], {
 					outputs: settings.roots.generated,
 					review: record
 						? { ...settings.modules, surface: surface(graph) }
 						: undefined,
 					record,
 				}),
-				...enabled.flatMap(([, rule]) => rule(graph)),
 			);
 		} else {
 			issues.push(...lint);

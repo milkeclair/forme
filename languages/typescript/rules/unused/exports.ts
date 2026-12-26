@@ -1,4 +1,4 @@
-import type { Finding } from "../../../../tooling/diagnostics/report";
+import type { Fact } from "../../../../tooling/policies/subject";
 
 import type { Graph } from "../../engines/compiler/graph/inspect";
 
@@ -12,28 +12,23 @@ export const unusedExports = ({
 	production,
 	tests,
 }: Omit<Graph, "roots"> & { roots: Pick<Graph["roots"], "published"> }) => {
-	const findings: Finding[] = [];
+	const inputs: Fact[] = [];
 
 	for (const [file, item] of modules) {
-		if (!production.reachable.has(file) || published.has(file)) {
-			continue;
-		}
-
 		for (const key of item.exports) {
-			if (uses(production.references.get(file), key)) {
-				continue;
-			}
-
-			const reason = uses(tests.references.get(file), key)
-				? "テストからのみ参照されています。"
-				: "参照されていません。";
-			findings.push({
-				rule: "unused/exports",
+			inputs.push({
 				file,
-				message: `${key} は${reason}`,
+				subject: {
+					kind: "bindingUse",
+					name: key,
+					shipped: production.reachable.has(file),
+					published: published.has(file),
+					referenced: !!uses(production.references.get(file), key),
+					tested: !!uses(tests.references.get(file), key),
+				},
 			});
 		}
 	}
 
-	return findings;
+	return inputs;
 };

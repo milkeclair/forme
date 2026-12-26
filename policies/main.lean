@@ -40,6 +40,7 @@ def main (args : List String) : IO Unit := do
   if args == ["--catalog"] then
     IO.println (Json.mkObj [
       ("common", toJson ((rules.map metadata) ++ Organization.catalog ++ FileRoles.catalog)),
+      ("typescript", toJson (typescriptRules.map metadata)),
       ("lean", toJson (leanRules.map metadata)),
       ("go", toJson (goRules.map metadata))
     ]).compress

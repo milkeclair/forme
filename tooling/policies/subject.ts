@@ -79,7 +79,37 @@ interface Matching {
 	names?: string[];
 }
 
+interface ExportUse {
+	kind: "bindingUse" | "memberUse";
+	name: string;
+	shipped: boolean;
+	published: boolean;
+	referenced: boolean;
+	tested: boolean;
+}
+
+interface PackageUse {
+	kind: "packageUse";
+	name: string;
+	imported: boolean;
+	typeUse: boolean;
+	configured: boolean;
+	command: boolean;
+}
+
 type Subject =
+	| ExportUse
+	| PackageUse
+	| { kind: "sourceUse"; shipped: boolean; support: boolean; tested: boolean }
+	| {
+			kind: "methods";
+			names: string[];
+			selections: string[][];
+			published: boolean;
+	  }
+	| { kind: "contextFactory" }
+	| { kind: "renamed"; name: string; target: string }
+	| { kind: "moduleFile"; name: string; typeOnly: boolean }
 	| { kind: "neighbors"; before: string; after: string }
 	| { kind: "extraBlank" }
 	| { kind: "conclusion"; depth: number }

@@ -12,6 +12,14 @@ private def dependency (item : Json) : Except String Dependency := do
 
 private def decodeSubject (item : Json) : Except String Subject := do
   match ← item.getObjValAs? String "kind" with
+  | "sourceUse" => return .script (.source (← fromJson? item))
+  | "bindingUse" => return .script (.binding (← fromJson? item))
+  | "memberUse" => return .script (.member (← fromJson? item))
+  | "packageUse" => return .script (.packageRef (← fromJson? item))
+  | "methods" => return .observed (.methods (← fromJson? item))
+  | "renamed" => return .observed (.renamed (← item.getObjValAs? String "name") (← item.getObjValAs? String "target"))
+  | "moduleFile" => return .observed (.moduleFile (← item.getObjValAs? String "name") (← item.getObjValAs? Bool "typeOnly"))
+  | "contextFactory" => return .observed .contextFactory
   | "result" => return .observed (.result (← fromJson? item))
   | "depth" => return .observed (.depth (← item.getObjValAs? Nat "parents"))
   | "alias" => return .observed (.alias (← fromJson? item))
