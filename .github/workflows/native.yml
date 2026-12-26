@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: github/gh-actions-lock@verify/v0.5.1
       - uses: actions/setup-go@v7.1.0
         with:
@@ -38,6 +39,11 @@ jobs:
       - run: golangci-lint config verify -c languages/go/engines/golangci/config.yml
       - run: bun run check
         if: matrix.platform == 'linux-x64'
+      - name: Verify policy changes
+        if: matrix.platform == 'linux-x64' && github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash release/verification/stable.sh "$BASE_SHA"
       - run: bun run build
         if: matrix.platform != 'linux-x64'
       - run: bash release/build/collect.sh "${{ matrix.platform }}"
