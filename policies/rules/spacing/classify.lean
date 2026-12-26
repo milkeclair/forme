@@ -31,29 +31,29 @@ private def action (sources : Array Nat) : Marker :=
   if sources.size == 1 then ⟨.act, true, "結果の生成元を1文に特定しました。"⟩
   else ⟨.act, false, "複数の生成元があり実行位置を特定できません。"⟩
 
-private def consumption (known : Bool) : Marker :=
-  let reason := if known then "処理結果を条件または呼び出しで利用しています。"
+private def consumption (isKnown : Bool) : Marker :=
+  let reason := if isKnown then "処理結果を条件または呼び出しで利用しています。"
     else "準備と結果の利用を区別できません。"
-  ⟨.consume, known, reason⟩
+  ⟨.consume, isKnown, reason⟩
 
 def classify (rows : Array Statement) : Std.HashMap Nat Marker := Id.run do
   let mut markers := {}
-  let mut chained := false
+  let mut isChained := false
 
   for index in [:rows.size] do
-    let previous := chained
-    chained := false
+    let wasChained := isChained
+    isChained := false
     let some item := rows[index]!.use | continue
-    chained := item.form.chained
-    let known := (previous && chained) || terminal item (rows.extract (index + 1) rows.size)
+    isChained := item.form.chained
+    let isKnown := (wasChained && isChained) || terminal item (rows.extract (index + 1) rows.size)
 
-    if known && !item.form.inlineCall then
+    if isKnown && !item.form.inlineCall then
       if let some first := item.sources[0]? then
         if first < index && !(markers[first]?).any Marker.known then
           markers := markers.insert first (action item.sources)
 
-    if !item.form.errorGuard && (known || !item.sources.isEmpty) then
-      markers := markers.insert index (consumption known)
+    if !item.form.errorGuard && (isKnown || !item.sources.isEmpty) then
+      markers := markers.insert index (consumption isKnown)
 
   return markers
 

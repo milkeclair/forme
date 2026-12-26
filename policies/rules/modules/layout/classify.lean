@@ -82,9 +82,9 @@ def plan (ctx : Index) (dir : Directory) : Plan := Id.run do
   let intent := ctx.intents[directoryName dir]?
   let members := folder.bindings.map fun item =>
     let children := (childrenUsed ctx.calls item).size
-    let composed := children > 1 && (ctx.results.getD item.location #[]).any (fun result =>
+    let isComposed := children > 1 && (ctx.results.getD item.location #[]).any (fun result =>
       (childrenUsed ctx.calls {item with location := result}).size == children)
-    Member.mk item children (folder.flags.root || folder.external.contains item.location) composed
+    Member.mk item children (folder.flags.root || folder.external.contains item.location) isComposed
   let api := intent.bind (·.api)
   let visible := members.filter fun member =>
     (api.map (·.any (matchesName member.item))).getD member.external
@@ -92,17 +92,17 @@ def plan (ctx : Index) (dir : Directory) : Plan := Id.run do
   let configured := intent.bind (·.entry)
   let mut errors := (intent.map (validate members)).getD #[]
   let candidates := visible.filter (·.children > 0)
-  let auto := visible.size == 1 && !candidates.isEmpty
+  let isAutomatic := visible.size == 1 && !candidates.isEmpty
 
-  if auto && configured.isSome then
+  if isAutomatic && configured.isSome then
     errors := errors.push "唯一の公開入口を特定できるため entry は不要です。"
 
-  if !auto && configured.isNone && !candidates.isEmpty then
+  if !isAutomatic && configured.isNone && !candidates.isEmpty then
     let names := candidates.toList.map (fun member => bindingKey member.item)
     errors := errors.push s!"子を利用する宣言 {String.intercalate ", " names} のうち親の入口を entry と why で指定してください。"
 
   let isEntry := fun (member : Member) =>
-    auto || (configured.getD []).any (matchesName member.item)
+    isAutomatic || (configured.getD []).any (matchesName member.item)
   let entries := (if configured.isSome then members else visible).filter isEntry
   let siblings := visible.filterMap fun member =>
     if isEntry member then none else some (bindingKey member.item)

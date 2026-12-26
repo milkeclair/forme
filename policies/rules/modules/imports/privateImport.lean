@@ -17,9 +17,9 @@ def hidden (dependency : Dependency) : Bool := Id.run do
 
   | some root =>
     let owner := target.take (root.length + 1)
-    let sameModule := owner.isPrefixOf source && boundary groups source == some root
+    let isSameModule := owner.isPrefixOf source && boundary groups source == some root
 
-    return target != owner && !sameModule
+    return target != owner && !isSameModule
 
 def privateImport : Rule :=
   ⟨"modules/privateImport", "別モジュールの内部実装への参照です。公開入口を使ってください。",

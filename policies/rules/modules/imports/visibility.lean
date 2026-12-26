@@ -55,16 +55,16 @@ def resolve (source : Sources) (facts : Array Fact) : View := Id.run do
     let .dependency edge := fact.subject |
       result := {result with facts := result.facts.push fact}
       continue
-    let up := importsAncestor (parts edge.path.source) (parts edge.path.target)
-    let exposed := edge.typeOnly || edge.path.files.all (fun link => publicFiles.contains link.target)
-    let pass := up || (exposed && transparent walls edge.path)
-    let visible := if pass then {edge.visibility with declared := true} else edge.visibility
+    let isAncestor := importsAncestor (parts edge.path.source) (parts edge.path.target)
+    let isExposed := edge.typeOnly || edge.path.files.all (fun link => publicFiles.contains link.target)
+    let isTransparent := isAncestor || (isExposed && transparent walls edge.path)
+    let visible := if isTransparent then {edge.visibility with declared := true} else edge.visibility
     let resolved := {edge with visibility := visible}
 
     let key := route edge.path
     result := {result with facts := result.facts.push ⟨fact.id, .dependency resolved⟩}
 
-    if up || hidden resolved then
+    if isAncestor || hidden resolved then
       result := {result with blocked := result.blocked.insert key}
     else
       for origin in aliases.getD key.2 #[] do

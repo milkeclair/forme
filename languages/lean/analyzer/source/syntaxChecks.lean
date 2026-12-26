@@ -1,3 +1,4 @@
+import source.signatures
 import source.bindings
 import source.proofs
 import source.spacing
@@ -23,6 +24,7 @@ partial def visitSyntax (node : Syntax) (ctx : Context) : Scan Unit := do
 
   if node.getKind.toString.startsWith "Lean.Parser.Term.quot" then return
 
+  observeOption node
   checkBinding node ctx.binders
   checkProof node ctx.binders.locals.proofs
   let runtime := ctx.runtime && !node.isOfKind ``Parser.Term.byTactic

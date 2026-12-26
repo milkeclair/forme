@@ -35,10 +35,10 @@ def sequence (items : Array Syntax) : Scan Unit := do
 
     let pos ← startOf current
     let last ← endOf previous
-    let adjacent := !previous.isMissing && last.line + 1 == pos.line
-    count := if binding current then (if adjacent then count + 1 else 1) else 0
+    let isAdjacent := !previous.isMissing && last.line + 1 == pos.line
+    count := if binding current then (if isAdjacent then count + 1 else 1) else 0
 
-    if adjacent then
+    if isAdjacent then
       fact pos <| json% {"kind":"neighbors","before":$(category previous),"after":$(category current)}
 
       if count > 1 then

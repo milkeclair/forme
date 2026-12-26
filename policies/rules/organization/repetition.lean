@@ -11,16 +11,16 @@ private def words (file : String) : List String := Id.run do
 
   for index in [:chars.size] do
     let current := chars[index]!
-    let separator := [' ', '.', '_', '-'].contains current
+    let isSeparator := [' ', '.', '_', '-'].contains current
     let prev := word.toList.getLast?.getD ' '
     let next := chars[index+1]?.getD ' '
-    let boundary := current.isUpper && (prev.isLower || prev.isDigit || (prev.isUpper && next.isLower))
+    let isBoundary := current.isUpper && (prev.isLower || prev.isDigit || (prev.isUpper && next.isLower))
 
-    if (separator || boundary) && !word.isEmpty then
+    if (isSeparator || isBoundary) && !word.isEmpty then
       result := word.toLower :: result
       word := ""
 
-    if !separator then word := word.push current
+    if !isSeparator then word := word.push current
 
   if !word.isEmpty then result := word.toLower :: result
 
@@ -84,9 +84,9 @@ private def inspect (graph : Graph) (files : Names) : Array (Structure.Candidate
   for key in sorted do
     let group := members groups key
 
-    let blocked := group.toList.any (fun file => reported.contains file || graph.scope.roots.contains file)
+    let isBlocked := group.toList.any (fun file => reported.contains file || graph.scope.roots.contains file)
     let links := connections graph group
-    let possible : Structure.PrefixGroup := ⟨group.size, files.size, blocked, links.isSome⟩
+    let possible : Structure.PrefixGroup := ⟨group.size, files.size, isBlocked, links.isSome⟩
 
     -- 最長の接頭辞を採用した場合だけ、共有ファイルを後続の候補から外す。
     if Structure.expected .repeated possible then reported := reported.union group

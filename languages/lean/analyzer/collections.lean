@@ -102,13 +102,13 @@ private partial def inspectElements (expr : Expr) (modules : NameSet) : Scan Pat
 
 private def completeness (expr : Expr) (element : Name) : Scan Json := do
   let env ← getEnv
-  let found := expr.getUsedConstants.any fun name =>
+  let hasConstructor := expr.getUsedConstants.any fun name =>
     match env.find? name with
     | some (.ctorInfo ctor) => ctor.induct == element
 
     | _ => false
 
-  return json% {"construction":$(!found),"sources":false,"types":true}
+  return json% {"construction":$(!hasConstructor),"sources":false,"types":true}
 
 def inspectCollections (expr : Expr) (context : Position × NameSet) : Scan Unit := do
   let (pos, modules) := context
@@ -121,9 +121,9 @@ def inspectCollections (expr : Expr) (context : Position × NameSet) : Scan Unit
 
   let some element := (← whnf result.appArg!).getAppFn.constName? | return
   let file ← location pos
-  let excluded := element == ``String || !isStructure (← getEnv) element
-  let reason := if excluded then some "要素型がレコードではありません。" else none
-  let paths ← if excluded then pure #[] else inspectElements (← zetaReduce expr) modules
+  let isExcluded := element == ``String || !isStructure (← getEnv) element
+  let reason := if isExcluded then some "要素型がレコードではありません。" else none
+  let paths ← if isExcluded then pure #[] else inspectElements (← zetaReduce expr) modules
   let known ← completeness expr element
   let paths := paths.map fun path =>
     let proof := if path.reason.isSome && path.constructed == 0 then known else Json.null
