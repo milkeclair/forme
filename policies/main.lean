@@ -1,10 +1,10 @@
-import protocol.biome
-import rules.files.review
+import registry.biome
+import registry.files
 import rules.modules.fileCycles
 import protocol.request
 import protocol.response
 import registry.entries
-import rules.organization.review
+import registry.organization
 
 open Lean
 
@@ -34,7 +34,7 @@ private def analyze (input : Json) : Except String Json := do
 
 def main (args : List String) : IO Unit := do
   if args == ["--biome"] then
-    IO.println Biome.table.compress
+    IO.println Registry.biome.val.compress
 
     return
 

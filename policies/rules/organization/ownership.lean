@@ -73,13 +73,13 @@ private def inspect (graph : Graph) (files : Names) : Array Group := Id.run do
 
   return results
 
-def mixedOwnership : Policy :=
-  ⟨"modules/mixedOwnership", "複数の入口の専用実装が混在しています。",
+def mixedOwnership : Policy .owners :=
+  ⟨"複数の入口の専用実装が混在しています。",
     fun ctx => inScopes (ctx.graph.directories, ctx.graph.scope.tests) fun dir files =>
       let groups := inspect ctx.graph files
-      if groups.size < 2 then #[] else
-        #[⟨dir, s!"{groups.size}つの入口の専用実装が混在しています。{String.intercalate "\n  " (groups.toList.map description)}",
-          json% {"owners":$groups}⟩]⟩
+      #[⟨groups.size, fun _ =>
+        ⟨dir, s!"{groups.size}つの入口の専用実装が混在しています。{String.intercalate "\n  " (groups.toList.map description)}",
+          json% {"owners":$groups}⟩⟩]⟩
 
 private theorem single_owner (owners : Names) (entry : String)
     (assigned : exclusiveOwner owners = some entry) : owners.toList = [entry] := by

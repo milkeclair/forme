@@ -73,10 +73,7 @@ private def connections (graph : Graph) (group : Names) : Option (List (String �
 
   return links.mergeSort fun left right => left.1 < right.1 || (left.1 == right.1 && left.2 <= right.2)
 
-private def candidate (files group : Names) :=
-  decide (3 ≤ group.size) && group.size != files.size
-
-private def inspect (graph : Graph) (files : Names) : Array Problem := Id.run do
+private def inspect (graph : Graph) (files : Names) : Array (Structure.Candidate .repeated Problem) := Id.run do
   let groups := buckets files
   let mut reported : Names := {}
   let mut issues := #[]
@@ -87,31 +84,25 @@ private def inspect (graph : Graph) (files : Names) : Array Problem := Id.run do
   for key in sorted do
     let group := members groups key
 
-    if !candidate files group then continue
+    let blocked := group.toList.any (fun file => reported.contains file || graph.scope.roots.contains file)
+    let links := connections graph group
+    let possible : Structure.PrefixGroup := ⟨group.size, files.size, blocked, links.isSome⟩
 
-    if group.toList.any (fun file => reported.contains file || graph.scope.roots.contains file) then continue
+    -- 最長の接頭辞を採用した場合だけ、共有ファイルを後続の候補から外す。
+    if Structure.expected .repeated possible then reported := reported.union group
 
-    let some links := connections graph group | continue
-
-    reported := reported.union group
     let names := ordered group
-    let dir := folder names.head!
+    let dir := folder (names.headD "")
 
-    issues := issues.push (Problem.mk dir
+    issues := issues.push ⟨possible, fun _ =>
+      Problem.mk dir
       s!"「{key}」で始まる{group.size}ファイルが依存・併用でつながっています。{String.intercalate "、" names}"
-      (json% {"prefix":$key,"files":$names,"links":$links}))
+      (json% {"prefix":$key,"files":$names,"links":$(links.getD [])})⟩
 
   return issues
 
-def repeatedPrefix : Policy :=
-  ⟨"modules/repeatedPrefix", "同じ接頭辞のファイルが連携しています。",
+def repeatedPrefix : Policy .repeated :=
+  ⟨"同じ接頭辞のファイルが連携しています。",
     fun ctx => inScopes (ctx.graph.directories, ctx.graph.scope.tests) fun _ files => inspect ctx.graph files⟩
-
-private theorem proper_group (files group : Names) (subset : group.size ≤ files.size)
-    (hit : candidate files group = true) : 3 ≤ group.size ∧ group.size < files.size := by
-  simp only [candidate, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at hit
-  obtain ⟨minimum, different⟩ := hit
-
-  exact ⟨minimum, Nat.lt_of_le_of_ne subset different⟩
 
 end Organization

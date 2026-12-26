@@ -1,3 +1,4 @@
+import specifications.structure
 import facts.tree
 
 open Lean
@@ -67,15 +68,14 @@ structure Context where
   declarations : Declarations
   separations : Array Separation
 
-structure Policy where
-  name : String
+structure Policy (kind : Structure.Kind) where
   message : String
-  check : Context → Array Problem
+  candidates : Context → Array (Structure.Candidate kind Problem)
 
-def inFolders (folders : Index) (inspect : String → Names → Array Problem) :=
+def inFolders {Item : Type} (folders : Index) (inspect : String → Names → Array Item) :=
   folders.keys.mergeSort.toArray.flatMap fun dir => inspect dir (members folders dir)
 
-def inScopes (groups : Index × Names) (inspect : String → Names → Array Problem) :=
+def inScopes {Item : Type} (groups : Index × Names) (inspect : String → Names → Array Item) :=
   let (folders, testFiles) := groups
   inFolders folders fun dir files =>
     let tests := files.filter testFiles.contains

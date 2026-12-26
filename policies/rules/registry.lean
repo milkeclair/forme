@@ -4,7 +4,6 @@ import rules.spacing.adjacency
 import rules.functions.limits
 import rules.types.comparison
 import rules.go
-import rules.organization.review
 import rules.modules.directoryLevel
 import rules.files.lineCount
 import rules.functions.parameterObject

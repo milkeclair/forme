@@ -52,14 +52,17 @@ private def outcome (item : Aggregation) : Lean.Json := Id.run do
 def outcomes (inventory : Option Inventory) :=
   (inventory.map fun input => input.aggregates.map outcome).getD #[]
 
-def mixedAggregation : Policy :=
-  ⟨"functions/mixedAggregation", "集約処理に個別の要素の生成が混在しています。",
+def mixedAggregation : Policy .aggregate :=
+  ⟨"集約処理に個別の要素の生成が混在しています。",
     fun ctx => ctx.input.aggregates.filterMap fun item => do
       let path ← witness item
       let count := path.sources.eraseDups.length
 
-      return ⟨item.location, s!"{count}つの関数の結果を集約しながら、{path.constructed}件の要素を直接計算しています。",
-        json% {"producers":$(path.sources.eraseDups),"constructed":$(path.constructed)}⟩⟩
+      let known := path.known.all fun info => info.construction && info.sources && info.types
+      let observation : Structure.Construction := ⟨known, path.constructed, count, path.types.eraseDups.length⟩
+
+      return ⟨observation, fun _ => ⟨item.location, s!"{count}つの関数の結果を集約しながら、{path.constructed}件の要素を直接計算しています。",
+        json% {"producers":$(path.sources.eraseDups),"constructed":$(path.constructed)}⟩⟩⟩
 
 theorem refuted_condition (conditions : List Judgment) (refuted : conditions.contains unsatisfied) :
     conjunction conditions = unsatisfied := by
