@@ -109,6 +109,10 @@ private def inspectDecl (decl : Declaration) (scope : FunctionScope) : Scan (Opt
 
   if info.isTheorem || (← isProp info.type) || info.type.isSort then return none
 
+  if decl.syntaxNode[1].isOfKind ``Parser.Command.definition then
+    observeResult decl.syntaxNode
+    observeDepth decl.syntaxNode[1][3] {}
+
   let count ← inspectFunction decl scope
   let refs ← references info scope.modules
 
@@ -165,8 +169,8 @@ def inspectFile (source : Source) (project : Project) : MetaM FileReport := do
   let deps := imports.filterMap fun name =>
     if project.modules.contains name then some (name.toString.replace "." "/" ++ ".lean") else none
 
-  let helper := (commands.filter declaration).size == 1 && bindings.size == 1
+  let isHelper := (commands.filter declaration).size == 1 && bindings.size == 1
 
-  return ⟨source.path, source.lines.size, deps, bindings, out, helper⟩
+  return ⟨source.path, source.lines.size, deps, bindings, out, isHelper⟩
 
 end Inspect

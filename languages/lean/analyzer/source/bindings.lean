@@ -4,15 +4,19 @@ open Lean Meta
 
 namespace Inspect
 
+structure LetKind where
+  exempt : Bool
+  flag : Bool
+
 structure LocalNames where
   proofs : NameSet := {}
   types : NameSet := {}
   values : NameSet := {}
-  lets : NameMap (List Bool) := {}
+  lets : NameMap (List LetKind) := {}
 
 structure Binders where
   locals : LocalNames := {}
-  letOrder : Option (IO.Ref (NameMap (List Bool))) := none
+  letOrder : Option (IO.Ref (NameMap (List LetKind))) := none
   parameters : NameSet := {}
   theoremArgs : Bool := false
 
@@ -32,19 +36,19 @@ private def exemptParameters (type : Expr) : MetaM NameSet := do
 private def register (names : LocalNames) (binder : LocalDecl) : MetaM LocalNames := do
   let name := binder.userName.eraseMacroScopes
   let proof ← isProp binder.type
-  let type := binder.type.isSort
+  let isType := binder.type.isSort
   let mut result := names
 
   if proof then
     result := {names with proofs := names.proofs.insert name}
-  else if type then
+  else if isType then
     result := {names with types := names.types.insert name}
   else
     result := {names with values := names.values.insert name}
 
   if binder.isLet (allowNondep := true) then
     let kinds := names.lets.getD name []
-    result := {result with lets := names.lets.insert name (kinds ++ [proof || type])}
+    result := {result with lets := names.lets.insert name (kinds ++ [⟨proof || isType, binder.type.isConstOf ``Bool⟩])}
 
   return result
 
@@ -74,26 +78,29 @@ def binderKinds (info : ConstantInfo) : MetaM Binders := do
 
   return ⟨locals, some (← IO.mkRef locals.lets), parameters, info.isTheorem⟩
 
-private def identifier (node : Syntax) (single : Bool) : Scan Unit := do
+private def identifier (node : Syntax) (isSingle : Bool) : Scan Unit := do
   if !node.isIdent || !node.getId.isAtomic || node.getPos?.isNone then return
 
   let name := node.getId.eraseMacroScopes.toString
 
   if name != "_" then
-    fact (← startOf node) <| json% {"kind":"identifier","name":$name,"single":$single}
+    fact (← startOf node) <| json% {"kind":"identifier","name":$name,"single":$isSingle}
 
 private def variableName (node : Syntax) (locals : LocalNames) : Scan Unit := do
   let name := node.getId.eraseMacroScopes
-  let shortAllowed := locals.proofs.contains name || locals.types.contains name
-  identifier node (!shortAllowed)
+  let isShortAllowed := locals.proofs.contains name || locals.types.contains name
+  identifier node (!isShortAllowed)
 
 -- 同じ宣言で have h と let h を使う場合も、証明と値を個別に扱う。
 private def letName (node : Syntax) (ctx : Binders) : Scan Unit := do
   let some order := ctx.letOrder | return ← variableName node ctx.locals
   let name := node.getId.eraseMacroScopes
-  let some (exempt :: rest) := (← order.get).find? name | return ← variableName node ctx.locals
+  let some (kind :: rest) := (← order.get).find? name | return ← variableName node ctx.locals
   order.modify (·.insert name rest)
-  identifier node (!exempt)
+  identifier node (!kind.exempt)
+
+  if kind.flag && !ctx.theoremArgs && name.toString != "_" then
+    fact (← startOf node) <| json% {"kind":"flag","name":$(name.toString)}
 
 -- パターンの先頭の構築子、型注釈、既存のフィールド名は宣言に含めない。
 private partial def patternNames (node : Syntax) (ctx : Binders) : Scan Unit := do
@@ -130,10 +137,10 @@ private def parameterNames (binders : Syntax) (ctx : Binders) : Scan Unit := do
         ``Parser.Term.strictImplicitBinder].contains binder.getKind then
       for name in binder[1].getArgs do
         if name.isIdent then
-          let exempt := ctx.theoremArgs || ctx.parameters.contains name.getId
-          identifier name (!exempt)
+          let isExempt := ctx.theoremArgs || ctx.parameters.contains name.getId
+          identifier name (!isExempt)
 
-private def fieldName (node : Syntax) := identifier node (single := false)
+private def fieldName (node : Syntax) := identifier node (isSingle := false)
 
 def checkBinding (node : Syntax) (ctx : Binders) : Scan Unit := do
   let kind := node.getKind

@@ -96,7 +96,7 @@ def inspectFunction (decl : Declaration) (scope : FunctionScope) : Scan Nat := d
   let some value := info.value? | return 0
   let count := statements decl.syntaxNode
   let key := info.name.toString
-  let fixed := decl.syntaxNode[1].isOfKind ``Parser.Command.instance
+  let isFixed := decl.syntaxNode[1].isOfKind ``Parser.Command.instance
   forallTelescope info.type fun _ result => do
     let fields ← shape result scope.modules
     emitShape decl.pos ⟨"output", fields.size, 0⟩
@@ -109,14 +109,18 @@ def inspectFunction (decl : Declaration) (scope : FunctionScope) : Scan Nat := d
       !env.isProjectionFn name && !(env.find? name).any (·.isCtor)
 
     for input in inputs do
+      if input.type.isConstOf ``Bool && decl.syntaxNode[1].isOfKind ``Parser.Command.definition then
+        let name := input.binder.getId.toString
+        fact (← startOf input.binder) <| json% {"kind":"flag","name":$name}
+
       let size ← measureInput input (scope.modules, expression)
 
       if let some callee := target then
         fact decl.pos <| json% {"kind":"forward","source":$key,"target":$(callee.toString),"properties":$size}
 
     fact decl.pos <| json% {"kind":"function","key":$key,"parameters":$(inputs.size),
-      "hasFixedParameters":$fixed,"statements":$count,"signature":$(scope.signature),
-      "wrapper":$(target.isSome && !fixed)}
+      "hasFixedParameters":$isFixed,"statements":$count,"signature":$(scope.signature),
+      "wrapper":$(target.isSome && !isFixed)}
 
     return count
 

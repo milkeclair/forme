@@ -17,10 +17,12 @@ def unresolved (message : String) : Paths := #[{reason := some message}]
 def bounded (paths : Paths) : Paths :=
   if paths.size > 64 then unresolved "分岐の組み合わせが多すぎます。" else paths
 
+private def combine (first second : Elements) : Elements :=
+  let reason := first.reason.orElse (fun _ => second.reason)
+  ⟨reason, first.sources ++ second.sources, first.constructed + second.constructed⟩
+
 def combinePaths (left right : Paths) : Paths :=
-  bounded <| left.flatMap fun first => right.map fun second =>
-    ⟨first.reason.orElse (fun _ => second.reason), first.sources ++ second.sources,
-      first.constructed + second.constructed⟩
+  bounded <| left.flatMap fun first => right.map (combine first)
 
 private def unpack (expr : Expr) : Scan Expr :=
   lambdaTelescope expr fun _ body => zetaReduce body

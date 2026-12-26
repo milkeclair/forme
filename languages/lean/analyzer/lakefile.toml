@@ -3,7 +3,7 @@ defaultTargets = ["inspect"]
 
 [[lean_lib]]
 name = "Analysis"
-roots = ["source.model", "source.spacing", "source.bindings", "source.proofs", "source.trust", "source.syntaxChecks", "shapes", "branches", "collections", "functions", "project"]
+roots = ["source.model", "source.spacing", "source.bindings", "source.proofs", "source.trust", "source.signatures", "source.syntaxChecks", "shapes", "branches", "collections", "functions", "project"]
 
 [[lean_exe]]
 name = "inspect"

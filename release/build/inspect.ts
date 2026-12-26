@@ -7,6 +7,7 @@ const files = [
 	"source/proofs",
 	"source/trust",
 	"source/spacing",
+	"source/signatures",
 	"source/syntaxChecks",
 	"shapes",
 	"branches",
