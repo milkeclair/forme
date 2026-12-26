@@ -3,6 +3,7 @@ package testflow
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 	"strings"
 
 	"github.com/milkeclair/forme/languages/go/facts"
@@ -25,14 +26,20 @@ func callOf(stmt ast.Stmt) *ast.CallExpr {
 	return call
 }
 
-func nested(stmt ast.Stmt) *ast.FuncLit {
+func dynamicCase(info *types.Info, call *ast.CallExpr) bool {
+	method, ok := info.Uses[facts.IdentifierOf(call.Fun)].(*types.Func)
+
+	return ok && method.Pkg() != nil && method.Pkg().Path() == "testing" && method.Name() == "Run"
+}
+
+func nested(info *types.Info, stmt ast.Stmt) *ast.FuncLit {
 	call := callOf(stmt)
 	if call == nil || len(call.Args) < 2 {
 		return nil
 	}
 
 	title, literal := call.Args[0].(*ast.BasicLit)
-	if !literal || title.Kind != token.STRING {
+	if (!literal || title.Kind != token.STRING) && !dynamicCase(info, call) {
 		return nil
 	}
 
