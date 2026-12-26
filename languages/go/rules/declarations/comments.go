@@ -14,11 +14,7 @@ func checkSuppressions(file facts.Source) {
 		for _, item := range group.List {
 			text := strings.TrimSpace(strings.TrimLeft(item.Text, "/*"))
 			if suppressionPattern.MatchString(text) {
-				file.AddFinding(facts.Finding{
-					File:    file.Location(item.Pos()),
-					Rule:    "comments/noSuppression",
-					Message: "コメントで診断を抑制できません。",
-				})
+				file.AddFact(file.Location(item.Pos()), &facts.Suppression{})
 			}
 		}
 	}

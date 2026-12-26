@@ -20,7 +20,7 @@ private def analyze (input : Json) : Except String Json := do
     Fact.mk (items.size + index) (.moduleBoundary decision)
 
   return Json.mkObj [
-    ("diagnostics", findings (rules ++ goRules) (view.facts ++ checks ++ issues)),
+    ("diagnostics", findings (rules ++ goRules ++ additional) (view.facts ++ checks ++ issues)),
     ("fileCycles", toJson (fileCycles facts)),
     ("gaps", toJson (TestFlow.observations facts)),
     ("layout", toJson layout),
@@ -45,4 +45,4 @@ def main (args : List String) : IO Unit := do
     IO.println (← IO.ofExcept (analyze input)).compress
   else
     let facts ← IO.ofExcept (fromJson? input >>= decode)
-    IO.println (findings (rules ++ goRules) facts).compress
+    IO.println (findings (rules ++ goRules ++ additional) facts).compress

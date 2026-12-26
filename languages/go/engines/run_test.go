@@ -37,8 +37,8 @@ func private(){}
 		t.Fatal(err)
 	}
 
-	if len(report.Findings) != 0 {
-		t.Fatal(report.Findings)
+	if len(report.Facts) == 0 {
+		t.Fatal("公開入口の情報がありません")
 	}
 }
 
@@ -125,23 +125,6 @@ func main(){ reserve(context.Background(),ticket(reservation{}),true) }
 		t.Fatal(err)
 	}
 
-	counts := map[string]int{}
-	for _, issue := range report.Findings {
-		counts[issue.Rule]++
-	}
-
-	expected := map[string]int{
-		"deprecated/api":         1,
-		"types/redundantAlias":   1,
-		"types/duplicateShape":   1,
-		"functions/returnCount":  1,
-		"comments/noSuppression": 1,
-	}
-
-	if !maps.Equal(counts, expected) {
-		t.Fatal(report.Findings)
-	}
-
 	verifyFacts(t, report.Facts)
 }
 
@@ -154,15 +137,9 @@ func verifyFacts(t *testing.T, items []facts.Fact) {
 			t.Fatal(item)
 		}
 
+		collectObservation(item, extracted)
+
 		switch fact := item.(type) {
-		case *facts.Shape:
-			if fact.Role == "input" {
-				extracted["unused"] = fact.Unused
-			}
-		case *facts.Call:
-			if fact.Boolean {
-				extracted["arguments"] = fact.Arguments
-			}
 		case *facts.Function:
 			extracted["parameters"] = max(extracted["parameters"], fact.Parameters)
 		case *facts.Spacing:
@@ -173,12 +150,40 @@ func verifyFacts(t *testing.T, items []facts.Fact) {
 	}
 
 	expected := map[string]int{
-		"unused":     3,
-		"parameters": 2,
-		"arguments":  2,
-		"insert":     16,
+		"matching":    4,
+		"returns":     4,
+		"suppression": 1,
+		"deprecation": 1,
+		"alias":       1,
+		"unused":      3,
+		"parameters":  2,
+		"arguments":   2,
+		"insert":      16,
 	}
 	if !maps.Equal(extracted, expected) {
 		t.Fatal(extracted)
+	}
+}
+
+func collectObservation(item facts.Fact, extracted map[string]int) {
+	switch fact := item.(type) {
+	case *facts.Shape:
+		if fact.Role == "input" {
+			extracted["unused"] = fact.Unused
+		}
+	case *facts.Call:
+		if fact.Boolean {
+			extracted["arguments"] = fact.Arguments
+		}
+	case *facts.Conversion:
+		if fact.Identical && !fact.Exposed {
+			extracted["matching"] = fact.Properties
+		}
+	case *facts.Results:
+		if fact.TrailingError {
+			extracted["returns"] = fact.Count
+		}
+	case *facts.Suppression, *facts.Deprecation, *facts.Alias:
+		extracted[item.Position().Kind]++
 	}
 }

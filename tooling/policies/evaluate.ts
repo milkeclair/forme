@@ -100,8 +100,17 @@ const finding = (fact: Fact, { rule, message }: Result) => {
 		};
 	}
 
+	if (subject.kind === "matching" || subject.kind === "overlap") {
+		const names = subject.names?.join("、");
+
+		return { file, rule, message: names ? `${names}　${message}` : message };
+	}
+
 	const label =
-		subject.kind === "packageUsage" || subject.kind === "functionUsage"
+		subject.kind === "props" ||
+		subject.kind === "deprecation" ||
+		subject.kind === "packageUsage" ||
+		subject.kind === "functionUsage"
 			? `${subject.name} `
 			: "";
 

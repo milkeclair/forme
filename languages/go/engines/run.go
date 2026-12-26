@@ -2,8 +2,6 @@ package engines
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 
 	"github.com/milkeclair/forme/languages/go/config"
 	"github.com/milkeclair/forme/languages/go/engines/analyzer"
@@ -28,7 +26,7 @@ func Run(settings config.Settings) (*facts.Report, error) {
 		return nil, fmt.Errorf("対象の Go モジュールを解析できません")
 	}
 
-	report := &facts.Report{Facts: []facts.Fact{}, Findings: []facts.Finding{}}
+	report := &facts.Report{Facts: []facts.Fact{}}
 
 	files, err := analyzer.ProjectSources(loaded, report)
 	if err != nil {
@@ -41,10 +39,6 @@ func Run(settings config.Settings) (*facts.Report, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	slices.SortStableFunc(report.Findings, func(left, right facts.Finding) int {
-		return strings.Compare(left.File+left.Rule, right.File+right.Rule)
-	})
 
 	return report, nil
 }

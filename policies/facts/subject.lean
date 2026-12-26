@@ -1,3 +1,4 @@
+import facts.observations
 import facts.tests
 import facts.surface
 
@@ -104,6 +105,7 @@ structure FunctionUsage where
   deriving FromJson
 
 inductive Subject where
+  | observed (info : Observation)
   | testLine (row : TestFlow.Statement)
   | testGap (gap : TestFlow.Gap)
   | directoryIssue (issue : BoundaryDecision)

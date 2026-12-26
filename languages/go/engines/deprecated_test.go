@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/milkeclair/forme/languages/go/config"
+	"github.com/milkeclair/forme/languages/go/facts"
 )
 
 func TestDeprecatedUses(t *testing.T) {
@@ -39,13 +40,13 @@ func main() {
 
 	var positions []string
 
-	for _, issue := range report.Findings {
-		if issue.Rule == "deprecated/api" {
-			positions = append(positions, issue.File)
+	for _, issue := range report.Facts {
+		if item, ok := issue.(*facts.Deprecation); ok {
+			positions = append(positions, item.File)
 		}
 	}
 
 	if !slices.Equal(positions, []string{"main.go:3:10", "main.go:3:21"}) {
-		t.Fatal(report.Findings)
+		t.Fatal(report.Facts)
 	}
 }

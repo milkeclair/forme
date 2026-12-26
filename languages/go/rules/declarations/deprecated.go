@@ -26,11 +26,7 @@ func CheckDeprecatedUses(files []facts.Source) {
 
 			declaration := file.Fset.PositionFor(symbol.Pos(), false)
 			if deprecated[declaration] {
-				file.AddFinding(facts.Finding{
-					File:    file.Location(ident.Pos()),
-					Rule:    "deprecated/api",
-					Message: ident.Name + " は非推奨です。",
-				})
+				file.AddFact(file.Location(ident.Pos()), &facts.Deprecation{Name: ident.Name})
 			}
 		}
 	}

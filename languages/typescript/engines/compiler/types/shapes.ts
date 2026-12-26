@@ -6,7 +6,6 @@ import * as is from "typescript/ast/is";
 import type { FileIndex } from "../references/indexFile";
 
 type Definition = InterfaceDeclaration | TypeAliasDeclaration;
-const minimum = 3;
 
 const properties = (index: Pick<FileIndex, "checker">, node: Definition) => {
 	const members = is.isInterfaceDeclaration(node) ? node.members : undefined;
@@ -15,11 +14,7 @@ const properties = (index: Pick<FileIndex, "checker">, node: Definition) => {
 			? node.type.members
 			: members;
 
-	if (
-		!fields ||
-		fields.length < minimum ||
-		!fields.every(is.isPropertySignatureDeclaration)
-	) {
+	if (!fields?.every(is.isPropertySignatureDeclaration)) {
 		return;
 	}
 

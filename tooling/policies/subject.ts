@@ -72,7 +72,23 @@ interface TestLine {
 	bindings: number[];
 }
 
+interface Matching {
+	kind: "matching";
+	properties: number;
+	identical: boolean;
+	exposed: boolean;
+	names?: string[];
+}
+
 type Subject =
+	| { kind: "props"; name: string; properties: number; repeated: boolean }
+	| Matching
+	| { kind: "overlap"; source: number; target: number; names: string[] }
+	| { kind: "deprecation"; name: string }
+	| { kind: "suppression" }
+	| { kind: "depth"; parents: number }
+	| { kind: "result"; count: number; trailingError: boolean }
+	| { kind: "alias"; simple: boolean; generic: boolean; exposed: boolean }
 	| TestLine
 	| TestGap
 	| { kind: "packageUsage"; name: string; imports: Reachability }

@@ -1,3 +1,6 @@
+import rules.functions.limits
+import rules.types.comparison
+import rules.go
 import rules.organization.review
 import rules.modules.directoryLevel
 import rules.files.lineCount
@@ -21,7 +24,10 @@ import rules.modules.noCycle
 
 import rules.unused.reachability
 
-def goRules := [unusedPackages, unusedFunctions, testOnly]
+def goRules := [unusedPackages, unusedFunctions, testOnly, Limits.returnCount,
+  Limits.nesting, redundantAlias, duplicateShape, deprecatedApi, noSuppression]
+
+def additional := [overlappingShape, inlineProps]
 
 def rules : List Rule := [
   lineCount,
