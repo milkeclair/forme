@@ -14,7 +14,7 @@ private def unusedPackage (item : PackageUse) :=
   !toolPackages.contains item.name && !item.imported &&
     (if item.name.startsWith "@types/" then !item.typeUse else !item.configured && !item.command)
 
-def rules : List Rule := [
+def usageRules : List Rule := [
   ⟨"unused/files", "どの入口からも参照されていません。",
     selectFacts fun
       | .script (.source item) => unusedSource item

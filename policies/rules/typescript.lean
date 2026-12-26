@@ -10,7 +10,7 @@ private def splitUses (item : MethodUse) :=
   let count := sets.toList.flatMap (·.toList) |>.eraseDups.length
   !item.published && count > 1 && sets.size > 1 && sets.any (·.size < count)
 
-def checks : List Rule := rules ++ [
+def checks : List Rule := usageRules ++ [
   ⟨"exports/groupedFunctions", "別々に利用される関数をまとめて公開しています。",
     selectFacts fun
       | .observed (.methods item) => splitUses item
