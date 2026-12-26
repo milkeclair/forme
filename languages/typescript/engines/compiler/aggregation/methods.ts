@@ -164,10 +164,12 @@ export const methodCall = (call: CallExpression, ctx: Context) => {
 		case "map":
 		case "flatMap":
 			return transform(call, ctx);
+
 		case "filter":
 		case "sort":
 		case "toSorted":
 			return ctx.visit(receiver, "array");
+
 		case "concat":
 			return sequence(
 				[receiver, ...call.arguments].map((item) =>
@@ -179,8 +181,10 @@ export const methodCall = (call: CallExpression, ctx: Context) => {
 					),
 				),
 			);
+
 		case "reduce":
 			return reduce(call, ctx);
+
 		default:
 			return unknown("未対応の配列操作です。");
 	}

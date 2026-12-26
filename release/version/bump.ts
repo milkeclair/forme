@@ -25,10 +25,13 @@ export const version = ({ latest, bump, custom = "" }: Selection) => {
 	switch (bump) {
 		case "major":
 			return `${major + 1}.0.0`;
+
 		case "minor":
 			return `${major}.${minor + 1}.0`;
+
 		case "patch":
 			return `${major}.${minor}.${patch + 1}`;
+
 		case "custom":
 			parse(custom);
 
@@ -39,6 +42,7 @@ export const version = ({ latest, bump, custom = "" }: Selection) => {
 			}
 
 			return custom;
+
 		default:
 			throw Error("未対応の更新種別です。");
 	}
