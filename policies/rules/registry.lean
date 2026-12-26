@@ -17,6 +17,7 @@ import rules.modules.singleConsumer
 import rules.modules.operationBoundary
 import rules.naming.vagueName
 import rules.naming.wordCount
+import rules.naming.booleanPrefix
 import rules.functions.duplicateImplementation
 import rules.functions.passThrough
 import rules.functions.redundantWrapper

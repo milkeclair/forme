@@ -37,6 +37,8 @@ structure Adjacency where
 
 inductive Observation where
   | result (output : Returns)
+  | flag (name : String)
+  | inlineFields (count : Nat)
   | depth (parents : Nat)
   | alias (item : AliasInfo)
   | matching (pair : ShapePair)

@@ -30,13 +30,13 @@ def common : List Verified := [
   verified Proof.cycles
 ]
 
-def go : List Verified := [
+private def goOnly : List Verified := [
   verified Proof.packages, verified Proof.callable, verified Proof.testOnly,
   verified Proof.results, verified Proof.depth, verified Proof.aliasType, verified Proof.matching,
   verified Proof.deprecated, verified Proof.suppression, verified Proof.tidy
 ]
 
-def lean : List Verified := [
+private def leanOnly : List Verified := [
   verified Proof.conclusion, verified Proof.hypothesis, verified Proof.simplification,
   verified Proof.returning, verified Proof.control, verified Proof.branches, verified Proof.blanks,
   verified Proof.noAxiom, verified Proof.trustedAxioms
@@ -52,9 +52,20 @@ private def references : List Verified := [
 
 private def types : List Verified := [verified Proof.contained, verified Proof.props]
 
-def typescript := types ++ [verified Proof.matching, verified Proof.deprecated] ++ references ++ script
+private def shared := [verified Proof.inlineShape, verified Proof.booleanName]
 
-def allRules := common ++ go ++ types ++ references ++ script ++ lean
+def go := goOnly ++ shared ++ [verified Proof.branches]
+
+def lean := leanOnly ++ [
+  verified Proof.suppression, verified Proof.depth, verified Proof.results, verified Proof.booleanName
+]
+
+def typescript := types ++ [
+  verified Proof.matching, verified Proof.deprecated, verified Proof.suppression,
+  verified Proof.results, verified Proof.branches
+] ++ references ++ script
+
+def allRules := common ++ goOnly ++ types ++ references ++ script ++ leanOnly ++ shared
 
 theorem registered_names :
     allRules.map (·.rule.name) = Specification.catalog.map (·.name) := by
