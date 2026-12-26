@@ -28,7 +28,7 @@ func (body testBody) consumer(index int, stmt ast.Stmt) *use {
 	}
 
 	call := callOf(stmt)
-	if call == nil || nested(stmt) != nil {
+	if call == nil || nested(body.file.TypesInfo, stmt) != nil {
 		return nil
 	}
 
@@ -112,20 +112,31 @@ func execution(origins []int) facts.Boundary {
 	return facts.Boundary{After: "act", Confirmed: true, Reason: "結果の生成元を1文に特定しました。"}
 }
 
-func (body testBody) gaps() {
-	markers := body.classify()
-	for index, stmt := range body.statements {
-		sub := nested(stmt)
+func (body testBody) inspectChildren(stmt ast.Stmt, sub *ast.FuncLit) {
+	switch loop := stmt.(type) {
+	case *ast.RangeStmt:
+		testBody{body.file, loop.Body.List, body.params}.gaps()
+	case *ast.ForStmt:
+		testBody{body.file, loop.Body.List, body.params}.gaps()
+	default:
 		if sub != nil {
 			testBody{body.file, sub.Body.List, sub.Type.Params}.gaps()
 		}
+	}
+}
+
+func (body testBody) gaps() {
+	markers := body.classify()
+	for index, stmt := range body.statements {
+		sub := nested(body.file.TypesInfo, stmt)
+		body.inspectChildren(stmt, sub)
 
 		if index == 0 {
 			continue
 		}
 
 		previous := body.statements[index-1]
-		if sub != nil && nested(previous) != nil {
+		if sub != nil && nested(body.file.TypesInfo, previous) != nil {
 			emit(body.file, edge{previous, stmt, caseGap()})
 			continue
 		}
