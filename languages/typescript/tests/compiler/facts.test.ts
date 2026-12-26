@@ -57,3 +57,46 @@ test("無名引数と型パラメータ、座標を除いて1文字変数を指�
 
 	expect(logs.match(/naming\/vagueName/g)).toHaveLength(1);
 });
+
+test("TSは実際の抑制コメントだけを検出し、文字列・説明・型検査の期待エラーを除く", () => {
+	const result = project({
+		"main.ts": `// @ts-nocheck
+// biome-ignore-all lint: legacy
+const text = "// @ts-ignore";
+// explanation: biome-ignore
+/* biome-ignore-start lint: legacy */
+const template = \`// biome-ignore lint: legacy\`;
+// @ts-expect-error
+const bad: number = "wrong";
+// @ts-ignore
+export const value = 1; // biome-ignore lint: legacy
+`,
+	});
+	const expected = 5;
+
+	expect(result.logs.match(/comments\/noSuppression/g)).toHaveLength(expected);
+});
+
+test("TSでは終了するcaseの後にだけ空行を加える", () => {
+	const source = `function run(kind: number){
+ switch(kind){
+ case 0:
+ case 1: console.log(1);
+ case 2: break;
+ case 3: return;
+ // keep
+ case 4: throw Error();
+ default: return;
+ }
+}
+run(0);`;
+	const expected = source
+		.replace(" case 3:", "\n case 3:")
+		.replace(" default:", "\n default:");
+
+	const first = project({ "main.ts": source });
+	const second = project({ "main.ts": first.source });
+
+	expect(first.source).toBe(expected);
+	expect(second.source).toBe(expected);
+});
