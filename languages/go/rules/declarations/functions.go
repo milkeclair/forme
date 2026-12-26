@@ -43,27 +43,15 @@ func (fn functionBody) inspectSignature(sig *types.Signature) {
 		output.collectShape(result, "output")
 	}
 
-	fn.checkReturnCount(results)
+	fn.collectResults(results)
 }
 
-func (fn functionBody) checkReturnCount(results *types.Tuple) {
+func (fn functionBody) collectResults(results *types.Tuple) {
 	count := results.Len()
 
 	errorType := types.Universe.Lookup("error").Type()
-	if count > 0 && types.Identical(results.At(count-1).Type(), errorType) {
-		count--
-	}
-
-	pos := fn.file.Location(fn.body.Pos())
-
-	const returnLimit = 2
-	if count > returnLimit {
-		fn.file.AddFinding(facts.Finding{
-			File:    pos,
-			Rule:    "functions/returnCount",
-			Message: "末尾の error を除き、戻り値は2つまでにしてください。",
-		})
-	}
+	trailing := count > 0 && types.Identical(results.At(count-1).Type(), errorType)
+	fn.file.AddFact(fn.file.Location(fn.body.Pos()), &facts.Results{Count: count, TrailingError: trailing})
 }
 
 func (fixed fixedSignatures) inspectFunction(file facts.Source, item *ast.FuncDecl) {
@@ -104,7 +92,7 @@ type closure struct {
 
 func (expr closure) inspect(file facts.Source, isFixed bool) {
 	item, parents := expr.item, expr.parents
-	depth := 1
+	depth := 0
 
 	for _, parent := range parents {
 		switch parent.(type) {
@@ -113,14 +101,7 @@ func (expr closure) inspect(file facts.Source, isFixed bool) {
 		}
 	}
 
-	const nestingLimit = 3
-	if depth > nestingLimit {
-		file.AddFinding(facts.Finding{
-			File:    file.Location(item.Pos()),
-			Rule:    "functions/nesting",
-			Message: "関数のネストは3段以内にしてください。",
-		})
-	}
+	file.AddFact(file.Location(item.Pos()), &facts.Depth{Parents: depth})
 
 	if len(parents) > 0 {
 		// 外部 API のコールバックは引数の形を変更できない。

@@ -17,13 +17,10 @@ func inspectType(file facts.Source, item *ast.TypeSpec) {
 	}
 
 	if item.Assign.IsValid() {
-		if _, ok := item.Type.(*ast.Ident); ok && !item.Name.IsExported() && item.TypeParams == nil {
-			file.AddFinding(facts.Finding{
-				File:    file.Location(item.Pos()),
-				Rule:    "types/redundantAlias",
-				Message: "非公開の単純な別名を元の型に置き換えてください。",
-			})
-		}
+		_, simple := item.Type.(*ast.Ident)
+		file.AddFact(file.Location(item.Pos()), &facts.Alias{
+			Exposed: item.Name.IsExported(), Simple: simple, Generic: item.TypeParams != nil,
+		})
 
 		return
 	}
@@ -49,18 +46,11 @@ func checkShapeConversion(file facts.Source, item *ast.CallExpr) {
 		return
 	}
 
-	if target.Obj().Exported() || source.Obj().Exported() {
-		return
-	}
-
-	const minFields = 3
-
-	shape := file.LocalStruct(target)
-	if shape != nil && shape.NumFields() >= minFields && types.Identical(shape, source.Underlying()) {
-		file.AddFinding(facts.Finding{
-			File:    file.Location(item.Pos()),
-			Rule:    "types/duplicateShape",
-			Message: "直接変換している同じフィールド構成の型を統合してください。",
+	if shape := file.LocalStruct(target); shape != nil {
+		file.AddFact(file.Location(item.Pos()), &facts.Conversion{
+			Properties: shape.NumFields(),
+			Exposed:    target.Obj().Exported() || source.Obj().Exported(),
+			Identical:  types.Identical(shape, source.Underlying()),
 		})
 	}
 }

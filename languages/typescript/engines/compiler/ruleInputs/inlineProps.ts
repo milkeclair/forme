@@ -1,12 +1,11 @@
 import type { Node, TypeElement } from "typescript/ast";
 import * as is from "typescript/ast/is";
-import type { Graph } from "../../engines/compiler/graph/inspect";
-import { functions } from "../../engines/compiler/references/functions";
-import type { FileIndex } from "../../engines/compiler/references/indexFile";
-import { location } from "../../engines/compiler/references/location";
-import { shapes } from "../../engines/compiler/types/shapes";
-
-const limit = 4;
+import type { Fact } from "../../../../../tooling/policies/subject";
+import type { Graph } from "../graph/inspect";
+import { functions } from "../references/functions";
+import type { FileIndex } from "../references/indexFile";
+import { location } from "../references/location";
+import { shapes } from "../types/shapes";
 
 const simple = (field: TypeElement) => {
 	if (!is.isPropertySignatureDeclaration(field) || !field.type) {
@@ -74,7 +73,7 @@ const fields = (node: Node) => {
 	}
 };
 
-const inspect = (index: FileIndex, used: Set<string>) => {
+const inspect = (index: FileIndex, used: Set<string>): Fact[] => {
 	const props = componentTypes(index);
 	const repeated = new Set(
 		shapes(index)
@@ -86,15 +85,14 @@ const inspect = (index: FileIndex, used: Set<string>) => {
 		if (
 			!(is.isTypeAliasDeclaration(node) || is.isInterfaceDeclaration(node)) ||
 			node.typeParameters ||
-			used.has(node.name.text) ||
-			repeated.has(node)
+			used.has(node.name.text)
 		) {
 			return [];
 		}
 
 		const items = fields(node);
 
-		if (!items?.length || items.length > limit || !items.every(simple)) {
+		if (!items?.length || !items.every(simple)) {
 			return [];
 		}
 
@@ -107,8 +105,12 @@ const inspect = (index: FileIndex, used: Set<string>) => {
 		return [
 			{
 				file: location(node),
-				rule: "react/inlineProps",
-				message: `${node.name.text} はこのコンポーネントだけで使うため、引数に直接記述してください。`,
+				subject: {
+					kind: "props",
+					name: node.name.text,
+					properties: items.length,
+					repeated: repeated.has(node),
+				},
 			},
 		];
 	});

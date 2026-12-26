@@ -1,11 +1,5 @@
 package facts
 
-type Finding struct {
-	File    string `json:"file"`
-	Rule    string `json:"rule"`
-	Message string `json:"message"`
-}
-
 type Surface struct {
 	Inventory Inventory         `json:"inventory"`
 	Inactive  []string          `json:"inactive"`
@@ -22,9 +16,8 @@ type PublicFunction struct {
 }
 
 type Report struct {
-	Surface  Surface   `json:"surface"`
-	Facts    []Fact    `json:"facts"`
-	Findings []Finding `json:"findings"`
+	Surface Surface `json:"surface"`
+	Facts   []Fact  `json:"facts"`
 }
 
 type Fact interface {
@@ -44,8 +37,4 @@ func (report *Report) AddFact(location string, fact Fact) {
 	// Lean の判定結果は配列内の ID で元の診断位置に結び付ける。
 	*fact.Position() = Origin{ID: len(report.Facts), Kind: fact.kind(), File: location}
 	report.Facts = append(report.Facts, fact)
-}
-
-func (report *Report) AddFinding(issue Finding) {
-	report.Findings = append(report.Findings, issue)
 }
