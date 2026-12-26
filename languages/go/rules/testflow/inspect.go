@@ -15,7 +15,8 @@ func Collect(files []facts.Source, scope facts.Scope) {
 }
 
 func inspect(file facts.Source) {
-	var previous *ast.FuncDecl
+	var previous ast.Node
+	var tests []*ast.FuncDecl
 
 	for _, decl := range file.File.Decls {
 		function, _ := decl.(*ast.FuncDecl)
@@ -24,11 +25,14 @@ func inspect(file facts.Source) {
 			continue
 		}
 
-		if previous != nil {
-			emit(file, edge{previous, function, caseGap()})
-		}
-
-		testBody{file, function.Body.List, function.Type.Params}.gaps()
+		file.AddFact(file.Location(function.Pos()), &facts.TestLine{
+			Span: file.Span(previous, function), Subtest: true, Bindings: []int{},
+		})
 		previous = function
+		tests = append(tests, function)
+	}
+
+	for _, function := range tests {
+		testBody{file, function.Body.List, function.Type.Params}.collect()
 	}
 }

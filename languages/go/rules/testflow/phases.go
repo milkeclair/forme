@@ -2,18 +2,11 @@ package testflow
 
 import (
 	"go/ast"
-	"slices"
 
 	"github.com/milkeclair/forme/languages/go/facts"
 )
 
-type use struct {
-	origins     []int
-	conditional bool
-	guard       bool
-}
-
-func (body testBody) consumer(index int, stmt ast.Stmt) *use {
+func (body testBody) consumer(index int, stmt ast.Stmt) *facts.ResultUse {
 	if check, ok := stmt.(*ast.IfStmt); ok {
 		if check.Init != nil || check.Else != nil || len(check.Body.List) != 1 || callOf(check.Body.List[0]) == nil {
 			return nil
@@ -24,7 +17,7 @@ func (body testBody) consumer(index int, stmt ast.Stmt) *use {
 			return nil
 		}
 
-		return &use{origins: origins, conditional: true, guard: body.guard(check.Cond)}
+		return &facts.ResultUse{Origins: origins, Helpers: []int{}, Form: facts.CallForm{Conditional: true, ErrorGuard: body.guard(check.Cond)}}
 	}
 
 	call := callOf(stmt)
@@ -32,7 +25,9 @@ func (body testBody) consumer(index int, stmt ast.Stmt) *use {
 		return nil
 	}
 
-	return &use{origins: body.origins(call, index)}
+	origins := body.origins(call, index)
+
+	return &facts.ResultUse{Origins: origins, Helpers: []int{}, Form: facts.CallForm{HasInput: len(origins) > 0}}
 }
 
 func (body testBody) contextCall(stmt ast.Stmt) bool {
@@ -48,111 +43,32 @@ func (body testBody) contextCall(stmt ast.Stmt) bool {
 	return false
 }
 
-func terminal(item *use, rest []*use) bool {
-	if item.conditional {
-		return true
-	}
-
-	for _, next := range rest {
-		if next == nil {
-			return false
-		}
-
-		if len(next.origins) > 0 && !slices.ContainsFunc(next.origins, func(index int) bool { return slices.Contains(item.origins, index) }) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func (body testBody) classify() map[int]facts.Boundary {
-	markers := map[int]facts.Boundary{}
-
-	uses := make([]*use, len(body.statements))
-	for index, stmt := range body.statements {
-		uses[index] = body.consumer(index, stmt)
-	}
-
-	for index, item := range uses {
-		if item == nil || (!item.conditional && len(item.origins) == 0) {
-			continue
-		}
-
-		confirmed := terminal(item, uses[index+1:])
-		if confirmed && len(item.origins) > 0 {
-			start := item.origins[0]
-			if !markers[start].Confirmed {
-				markers[start] = execution(item.origins)
-			}
-		}
-
-		if !item.guard {
-			markers[index] = consumption(confirmed)
-		}
-	}
-
-	return markers
-}
-
-func consumption(confirmed bool) facts.Boundary {
-	reason := "結果を条件または呼び出しで利用しています。"
-	if !confirmed {
-		reason = "準備と結果の利用を区別できません。"
-	}
-
-	return facts.Boundary{After: "consume", Confirmed: confirmed, Reason: reason}
-}
-
-func execution(origins []int) facts.Boundary {
-	if len(origins) != 1 {
-		return facts.Boundary{After: "act", Reason: "複数の生成元があり実行位置を特定できません。"}
-	}
-
-	return facts.Boundary{After: "act", Confirmed: true, Reason: "結果の生成元を1文に特定しました。"}
-}
-
 func (body testBody) inspectChildren(stmt ast.Stmt, sub *ast.FuncLit) {
 	switch loop := stmt.(type) {
 	case *ast.RangeStmt:
-		testBody{body.file, loop.Body.List, body.params}.gaps()
+		testBody{body.file, loop.Body.List, body.params}.collect()
 	case *ast.ForStmt:
-		testBody{body.file, loop.Body.List, body.params}.gaps()
+		testBody{body.file, loop.Body.List, body.params}.collect()
 	default:
 		if sub != nil {
-			testBody{body.file, sub.Body.List, sub.Type.Params}.gaps()
+			testBody{body.file, sub.Body.List, sub.Type.Params}.collect()
 		}
 	}
 }
 
-func (body testBody) gaps() {
-	markers := body.classify()
+func (body testBody) collect() {
+	var previous ast.Node
+
 	for index, stmt := range body.statements {
 		sub := nested(body.file.TypesInfo, stmt)
-		body.inspectChildren(stmt, sub)
+		body.file.AddFact(body.file.Location(stmt.Pos()), &facts.TestLine{
+			Span: body.file.Span(previous, stmt),
+			Use:  body.consumer(index, stmt), Subtest: sub != nil, Bindings: []int{},
+		})
+		previous = stmt
+	}
 
-		if index == 0 {
-			continue
-		}
-
-		previous := body.statements[index-1]
-		if sub != nil && nested(body.file.TypesInfo, previous) != nil {
-			emit(body.file, edge{previous, stmt, caseGap()})
-			continue
-		}
-
-		marker, ok := markers[index]
-		if !ok {
-			continue
-		}
-
-		marker.Before = "arrange"
-		if prior := markers[index-1]; prior.Confirmed {
-			marker.Before = prior.After
-		}
-
-		if marker.Before != marker.After {
-			emit(body.file, edge{previous, stmt, marker})
-		}
+	for _, stmt := range body.statements {
+		body.inspectChildren(stmt, nested(body.file.TypesInfo, stmt))
 	}
 }

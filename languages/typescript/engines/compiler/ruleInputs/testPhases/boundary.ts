@@ -1,44 +1,17 @@
 import type { Statement } from "typescript/ast";
-import type { Fact } from "../../../../../../tooling/policies/subject";
-import { location } from "../../references/location";
 
-type Phase = "arrange" | "act" | "consume" | "testCase";
-
-export interface Marker {
-	phase: Phase;
-	reason: string;
-	confirmed: boolean;
-}
-
-export const boundary = (
-	current: Statement,
-	context: { previous?: Statement; before: Phase; marker: Marker },
-): Fact => {
-	const { previous, before, marker } = context;
+export const span = (current: Statement, previous?: Statement) => {
 	const source = current.getSourceFile();
-	const gap = previous
-		? source.text.slice(previous.end, current.getStart())
-		: "";
-	const safe = /^[ \t]*(?:\r?\n[ \t]*)+$/.test(gap);
-	const missing = safe && !/\n[ \t]*\r?\n/.test(gap);
+	const start = current.getStart();
+	const line = source.getLineAndCharacterOfPosition(start).line + 1;
 
-	const confirmed = marker.confirmed && safe;
-	const reason =
-		safe || !previous
-			? marker.reason
-			: "同一行またはコメントを含むため位置を確定できません。";
-	const line = source.getLineAndCharacterOfPosition(current.getStart()).line;
+	if (!previous) {
+		return { previous: 0, line, whitespace: false };
+	}
 
 	return {
-		file: location(current),
-		insert: missing && confirmed ? line + 1 : undefined,
-		subject: {
-			kind: "testGap",
-			before,
-			after: marker.phase,
-			reason,
-			confirmed,
-			missing,
-		},
+		previous: source.getLineAndCharacterOfPosition(previous.end).line + 1,
+		line,
+		whitespace: /^[ \t\r\n]*$/.test(source.text.slice(previous.end, start)),
 	};
 };

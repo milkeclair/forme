@@ -1,3 +1,4 @@
+import rules.spacing.testPhases
 import facts.tree
 import facts.scope
 
@@ -20,7 +21,7 @@ private def decodeSubject (item : Json) : Except String Subject := do
       ← fromJson? item⟩
 
   | "call" => return .call (← fromJson? item)
-  | "testGap" => return .testGap (← fromJson? item)
+  | "testLine" => return .testLine (← fromJson? item)
   | "spacing" => return .spacing (← fromJson? item)
   | "shape" => return .shape (← fromJson? item)
   | "forward" => return .forward (← fromJson? item)
@@ -39,7 +40,7 @@ private def decodeSubject (item : Json) : Except String Subject := do
   | kind => throw s!"未知の判定対象です: {kind}"
 
 def decode (items : Array Json) : Except String (Array Fact) :=
-  items.filterMapM fun item => do
+  TestFlow.prepare <$> items.filterMapM fun item => do
     let id ← item.getObjValAs? Nat "id"
     let subject ← (decodeSubject item).mapError fun reason => s!"fact {id}: {reason}"
     let generated ← item.getObjValAs? Bool "sourceGenerated"

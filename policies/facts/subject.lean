@@ -1,3 +1,4 @@
+import facts.tests
 import facts.surface
 
 open Lean
@@ -102,19 +103,9 @@ structure FunctionUsage where
   exported : Bool
   deriving FromJson
 
-inductive TestPhase where
-  | arrange | act | consume | testCase
-  deriving FromJson, BEq
-
-structure TestGap where
-  before : TestPhase
-  after : TestPhase
-  confirmed : Bool
-  missing : Bool
-  deriving FromJson
-
 inductive Subject where
-  | testGap (gap : TestGap)
+  | testLine (row : TestFlow.Statement)
+  | testGap (gap : TestFlow.Gap)
   | directoryIssue (issue : BoundaryDecision)
   | moduleBoundary (decision : BoundaryDecision)
   | packageUsage (info : PackageUsage)
