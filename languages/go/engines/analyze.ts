@@ -7,7 +7,7 @@ import { invoke } from "./invoke";
 
 interface Analysis {
 	surface: Surface;
-	facts: (Fact["subject"] & { file: string; insert?: number; id: number })[];
+	facts: (Fact["subject"] & { file: string; line?: number; id: number })[];
 }
 
 export const analyze = (
@@ -20,9 +20,9 @@ export const analyze = (
 	const output = invoke(cwd, { input: settings.options });
 	const { facts, surface }: Analysis = JSON.parse(output);
 
-	const located = (facts ?? []).map(({ file, insert, ...subject }) => ({
+	const located = (facts ?? []).map(({ file, line, ...subject }) => ({
 		file,
-		insert,
+		line,
 		subject,
 	}));
 

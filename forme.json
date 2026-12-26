@@ -29,6 +29,7 @@
 			"cli/bin/main.ts",
 			"release/version/select.ts",
 			"release/build/local.ts",
+			"release/build/biome.ts",
 			"release/build/inspect.ts"
 		],
 		"publicEntries": [

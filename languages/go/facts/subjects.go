@@ -73,7 +73,7 @@ func (Import) kind() string { return "import" }
 type Spacing struct {
 	Origin
 	Adjacent     bool `json:"adjacent"`
-	Insert       int  `json:"insert"`
+	Line         int  `json:"line"`
 	Declarations int  `json:"declarations"`
 }
 

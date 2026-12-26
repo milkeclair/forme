@@ -23,16 +23,15 @@ private def hasOnly (node : Syntax) : Bool :=
 def checkProof (node : Syntax) (names : NameSet) : Scan Unit := do
   let kind := node.getKind
 
-  if kind == ``Parser.Tactic.exact && depth node[1] > 1 then
-    report (← startOf node) "proofs/explicitConclusion"
+  if kind == ``Parser.Tactic.exact then
+    fact (← startOf node) <| json% {"kind":"conclusion","depth":$(depth node[1])}
 
-  if node[0].isAtom && node[0].getAtomVal == "have" && needsType node names then
-    report (← startOf node) "proofs/explicitIntermediateType"
+  if node[0].isAtom && node[0].getAtomVal == "have" then
+    fact (← startOf node) <| json% {"kind":"hypothesis","typed":$(!needsType node names)}
 
   if [``Parser.Tactic.simp, ``Parser.Tactic.simpAll, ``Parser.Tactic.simpa].contains kind then
     let params := if kind == ``Parser.Tactic.simpa then node[3] else node
 
-    if !hasOnly params then
-      report (← startOf node) "proofs/explicitSimp"
+    fact (← startOf node) <| json% {"kind":"simplify","onlyFlag":$(hasOnly params)}
 
 end Inspect

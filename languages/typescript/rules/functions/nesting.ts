@@ -4,8 +4,8 @@ import {
 	type JsAstNode,
 	registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 
-const nestingLimit = 2;
 const functions = new Set<JsAstNode["kind"]>([
 	"JS_FUNCTION_DECLARATION",
 	"JS_FUNCTION_EXPRESSION",
@@ -26,7 +26,7 @@ export const nesting = defineRule({
 			.ancestors()
 			.filter((parent) => functions.has(parent.kind));
 
-		if (parents.length > nestingLimit) {
+		if (!lookup.allowedParents[parents.length]) {
 			registerDiagnostic(
 				node,
 				"error",

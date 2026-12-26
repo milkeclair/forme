@@ -1,3 +1,5 @@
+import rules.proofs
+import rules.spacing.adjacency
 import rules.functions.limits
 import rules.types.comparison
 import rules.go
@@ -27,7 +29,9 @@ import rules.unused.reachability
 def goRules := [unusedPackages, unusedFunctions, testOnly, Limits.returnCount,
   Limits.nesting, redundantAlias, duplicateShape, deprecatedApi, noSuppression]
 
-def additional := [overlappingShape, inlineProps]
+def leanRules := ProofStyle.proofStyle ++ SpacingPolicy.spacingRules
+
+def additional := [overlappingShape, inlineProps] ++ leanRules
 
 def rules : List Rule := [
   lineCount,

@@ -15,7 +15,6 @@ structure Source where
 
 structure Output where
   facts : Array Json := #[]
-  findings : Array Json := #[]
   slots : Array Json := #[]
   aggregates : Array Json := #[]
   deriving ToJson
@@ -34,12 +33,7 @@ def location (pos : Position) : Scan String := do
 def fact (pos : Position) (subject : Json) : Scan Unit := do
   let file ← location pos
   modify fun out => {out with facts := out.facts.push (Json.mkObj [
-    ("file", toJson file), ("subject", subject), ("insert", toJson pos.line)])}
-
-def report (pos : Position) (rule : String) : Scan Unit := do
-  let file ← location pos
-  modify fun out => {out with findings := out.findings.push (Json.mkObj [
-    ("file", toJson file), ("rule", toJson rule), ("line", toJson pos.line)])}
+    ("file", toJson file), ("subject", subject), ("line", toJson pos.line)])}
 
 def declaration (node : Syntax) :=
   node.isOfKind ``Parser.Command.declaration

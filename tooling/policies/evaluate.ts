@@ -16,6 +16,7 @@ interface Analysis {
 }
 
 interface Result {
+	edit?: { line: number; remove: boolean } | null;
 	id: number;
 	rule: string;
 	message: string;
@@ -62,9 +63,10 @@ interface Context {
 const encode = (facts: Fact[], outputs: string[]) => {
 	const input = [];
 
-	for (const [id, { subject, file }] of facts.entries()) {
+	for (const [id, { subject, file, line }] of facts.entries()) {
 		input.push({
 			...subject,
+			line,
 			id,
 			sourceGenerated: outputs.length > 0 && generated(file, outputs),
 		});
@@ -73,8 +75,8 @@ const encode = (facts: Fact[], outputs: string[]) => {
 	return input;
 };
 
-const finding = (fact: Fact, { rule, message }: Result) => {
-	const { file, insert, subject } = fact;
+const finding = (fact: Fact, { rule, message, edit }: Result) => {
+	const { file, subject } = fact;
 
 	if (
 		rule === "modules/noAncestorImport" &&
@@ -82,7 +84,7 @@ const finding = (fact: Fact, { rule, message }: Result) => {
 	) {
 		return {
 			file,
-			insert,
+			edit,
 			rule,
 			message: `${message} 参照先 ${subject.target || "."}`,
 		};
@@ -93,7 +95,7 @@ const finding = (fact: Fact, { rule, message }: Result) => {
 
 		return {
 			file,
-			insert,
+			edit,
 			rule,
 			message,
 			details: { evidence: { before, after, reason } },
@@ -114,7 +116,7 @@ const finding = (fact: Fact, { rule, message }: Result) => {
 			? `${subject.name} `
 			: "";
 
-	return { file, insert, rule, message: `${label}${message}` };
+	return { file, edit, rule, message: `${label}${message}` };
 };
 
 const resolveGaps = (facts: Fact[], gaps: Analysis["gaps"]) => {
@@ -123,7 +125,6 @@ const resolveGaps = (facts: Fact[], gaps: Analysis["gaps"]) => {
 	for (const { id, ...gap } of gaps) {
 		resolved[id] = {
 			file: facts[id].file,
-			insert: gap.insert ?? undefined,
 			subject: { kind: "testGap", ...gap },
 		};
 	}

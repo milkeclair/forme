@@ -28,7 +28,6 @@ export interface FileReport {
 		slots: Slot[];
 		aggregates: Aggregation[];
 		facts: Fact[];
-		findings: { file: string; rule: string; line: number }[];
 	};
 }
 

@@ -4,7 +4,7 @@ namespace Limits
 
 def nestingLimit := 2
 
-private def tooDeep (parents : Nat) := decide (parents > nestingLimit)
+def tooDeep (parents : Nat) := decide (parents > nestingLimit)
 
 def nesting : Rule :=
   ⟨"functions/nesting", "外側の関数は2段以内にしてください。",

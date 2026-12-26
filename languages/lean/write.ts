@@ -30,8 +30,8 @@ export const writeSpacing = (
 	);
 	const edits = new Map<string, Map<number, boolean>>();
 
-	for (const { file, rule, insert } of issues) {
-		if (!insert || !rule.startsWith("spacing/")) {
+	for (const { file, edit } of issues) {
+		if (!edit) {
 			continue;
 		}
 
@@ -43,7 +43,7 @@ export const writeSpacing = (
 
 		const path = join(project, modulePath);
 		const changes = edits.get(path) ?? new Map<number, boolean>();
-		changes.set(insert, rule === "spacing/excessiveBlankLines");
+		changes.set(edit.line, edit.remove);
 		edits.set(path, changes);
 	}
 

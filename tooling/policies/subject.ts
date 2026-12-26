@@ -46,7 +46,6 @@ export interface TestGap {
 	before: TestPhase;
 	after: TestPhase;
 	confirmed: boolean;
-	insert?: number | null;
 	reason: string;
 }
 
@@ -81,6 +80,11 @@ interface Matching {
 }
 
 type Subject =
+	| { kind: "neighbors"; before: string; after: string }
+	| { kind: "extraBlank" }
+	| { kind: "conclusion"; depth: number }
+	| { kind: "hypothesis"; typed: boolean }
+	| { kind: "simplify"; onlyFlag: boolean }
 	| { kind: "props"; name: string; properties: number; repeated: boolean }
 	| Matching
 	| { kind: "overlap"; source: number; target: number; names: string[] }
@@ -105,6 +109,6 @@ type Subject =
 
 export interface Fact {
 	file: string;
-	insert?: number;
+	line?: number;
 	subject: Subject;
 }

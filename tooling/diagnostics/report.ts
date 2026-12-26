@@ -9,7 +9,7 @@ export interface Finding {
 	rule: string;
 	file: string;
 	message: string;
-	insert?: number;
+	edit?: { line: number; remove: boolean } | null;
 }
 
 interface Origin {

@@ -19,10 +19,19 @@ structure AliasInfo where
   generic : Bool
   deriving FromJson
 
+inductive StatementKind where
+  | plain | control | returning | branch
+  deriving FromJson, DecidableEq
+
+def StatementKind.label : StatementKind → String
+  | .plain => "plain"
+  | .control => "control"
+  | .returning => "returning"
+  | .branch => "branch"
+
 structure Adjacency where
-  returning : Bool
-  control : Bool
-  branch : Bool
+  before : StatementKind
+  after : StatementKind
   deriving FromJson
 
 inductive Observation where
@@ -35,3 +44,7 @@ inductive Observation where
   | deprecation
   | suppression
   | neighbors (pair : Adjacency)
+  | conclusion (depth : Nat)
+  | hypothesis (typed : Bool)
+  | simplify (onlyFlag : Bool)
+  | extraBlank

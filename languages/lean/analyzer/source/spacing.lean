@@ -15,15 +15,13 @@ private def binding (node : Syntax) : Bool :=
   [`Lean.Parser.Term.doLet, `Lean.Parser.Term.doLetElse, `Lean.Parser.Tactic.tacticHave__,
    `Lean.Parser.Tactic.tacticLet__].contains node.getKind
 
-private def spacingRule (before after : Syntax) : Option String := Id.run do
-  if branch before && branch after then return some "spacing/betweenCases"
+private def category (node : Syntax) : String := Id.run do
+  if branch node then return "branch"
 
-  if after.isOfKind ``Parser.Tactic.exact || after.isOfKind `Lean.Parser.Term.doReturn then
-    return some "spacing/beforeReturn"
+  if node.isOfKind ``Parser.Tactic.exact || node.isOfKind `Lean.Parser.Term.doReturn then
+    return "returning"
 
-  if control before || control after then return some "spacing/aroundControl"
-
-  return none
+  return if control node then "control" else "plain"
 
 -- 同一行の式や区切り記号の内側には改行を挿入しない。
 def sequence (items : Array Syntax) : Scan Unit := do
@@ -41,8 +39,7 @@ def sequence (items : Array Syntax) : Scan Unit := do
     count := if binding current then (if adjacent then count + 1 else 1) else 0
 
     if adjacent then
-      if let some rule := spacingRule previous current then
-        report pos rule
+      fact pos <| json% {"kind":"neighbors","before":$(category previous),"after":$(category current)}
 
       if count > 1 then
         fact pos <| json% {"kind":"spacing","declarations":$count,"adjacent":false}
@@ -68,7 +65,7 @@ def checkGap (previous first : Nat) : Scan Unit := do
 
     if gap.all (·.trimAscii.isEmpty) then
       for line in [previous+2:first] do
-        report ⟨line,0⟩ "spacing/excessiveBlankLines"
+        fact ⟨line,0⟩ <| json% {"kind":"extraBlank"}
 
 -- トークン間の空白だけを見る。文字列・コメント内の空行は値の一部として保つ。
 partial def blankLines (node : Syntax) (previous : Nat) : Scan Nat := do
