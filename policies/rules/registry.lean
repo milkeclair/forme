@@ -29,7 +29,7 @@ import rules.unused.reachability
 def goRules := [unusedPackages, unusedFunctions, testOnly, Limits.returnCount,
   Limits.nesting, redundantAlias, duplicateShape, deprecatedApi, noSuppression]
 
-def leanRules := ProofStyle.rules ++ SpacingPolicy.rules
+def leanRules := ProofStyle.proofStyle ++ SpacingPolicy.spacingRules
 
 def additional := [overlappingShape, inlineProps] ++ leanRules
 

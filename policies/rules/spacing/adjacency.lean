@@ -13,7 +13,7 @@ private def spacing (label : String × String) (check : Adjacency → Bool) : Ru
     | .observed (.neighbors pair) => check pair
     | _ => false⟩
 
-def rules := [
+def spacingRules := [
   spacing ("spacing/beforeReturn", "return・exact の前に空行を入れてください。") beforeReturn,
   spacing ("spacing/aroundControl", "分岐・ループの前後に空行を入れてください。") aroundControl,
   spacing ("spacing/betweenCases", "独立したケースの間に空行を入れてください。") betweenCases,
