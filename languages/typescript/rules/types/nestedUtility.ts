@@ -4,14 +4,12 @@ import {
 	registerDiagnostic,
 	type TsReferenceType,
 } from "@biomejs/runtime/plugin";
-
-const utility =
-	/^(ReturnType|Parameters|ConstructorParameters|InstanceType|Partial|Required|Readonly|Record|Pick|Omit|Exclude|Extract|NonNullable|Awaited|ThisParameterType|OmitThisParameter|ThisType|Uppercase|Lowercase|Capitalize|Uncapitalize|NoInfer)$/;
+import { lookup } from "../decisions/lookup.ts";
 
 const isNested = (node: TsReferenceType) => {
 	const name = node.name?.text;
 
-	if (!name || !utility.test(name)) {
+	if (!name || !lookup.syntax.nestedUtilities.some((item) => item === name)) {
 		return false;
 	}
 

@@ -1,11 +1,8 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { lookup } from "../decisions/lookup.ts";
 
 export const noClass = defineRule({
-	query: ast(
-		"JS_CLASS_DECLARATION",
-		"JS_CLASS_EXPRESSION",
-		"JS_CLASS_EXPORT_DEFAULT_DECLARATION",
-	),
+	query: ast(...lookup.syntax.classes),
 	run(node) {
 		registerDiagnostic(
 			node,
