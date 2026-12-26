@@ -21,12 +21,14 @@ func collectContracts(files []facts.Source) fixedSignatures {
 			switch item := node.(type) {
 			case *ast.KeyValueExpr:
 				fixed.bindField(file.Package, assignment{item.Key, item.Value})
+
 			case *ast.AssignStmt:
 				if len(item.Lhs) == len(item.Rhs) {
 					for index, key := range item.Lhs {
 						fixed.bindField(file.Package, assignment{key, item.Rhs[index]})
 					}
 				}
+
 			case *ast.CallExpr:
 				fixed.bindBusMethods(file.Package, item)
 			}

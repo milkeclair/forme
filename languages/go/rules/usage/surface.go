@@ -33,6 +33,7 @@ func hasBody(file *ast.File) bool {
 		switch item := decl.(type) {
 		case *ast.FuncDecl:
 			return true
+
 		case *ast.GenDecl:
 			if len(values(item)) > 0 {
 				return true
@@ -43,7 +44,7 @@ func hasBody(file *ast.File) bool {
 	return false
 }
 
-func (functions publicFunctions) collect(file facts.Source, entry bool) []*facts.PublicFunction {
+func (functions publicFunctions) collect(file facts.Source, isEntry bool) []*facts.PublicFunction {
 	var declarations []*facts.PublicFunction
 
 	for _, decl := range file.File.Decls {
@@ -56,7 +57,7 @@ func (functions publicFunctions) collect(file facts.Source, entry bool) []*facts
 		info := &facts.PublicFunction{
 			Name:     callable.Name.Name,
 			Location: file.Location(callable.Name.Pos()),
-			Entry:    entry,
+			Entry:    isEntry,
 			Users:    []string{},
 		}
 		functions[symbol] = info

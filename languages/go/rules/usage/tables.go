@@ -19,10 +19,12 @@ func (tables dispatchTables) collect(file *ast.File, info *types.Info) {
 				// 再代入や別名経由の変更が可能な場合、初期値だけで公開範囲を決めない。
 				tables[symbol] = nil
 			}
+
 		case *ast.ValueSpec:
 			if len(decl.Names) == 1 && len(decl.Values) == 1 {
 				tables.register(info.Defs[decl.Names[0]], decl.Values[0])
 			}
+
 		case *ast.AssignStmt:
 			if decl.Tok == token.DEFINE && len(decl.Lhs) == 1 {
 				tables.register(info.Defs[facts.IdentifierOf(decl.Lhs[0])], decl.Rhs[0])
@@ -66,7 +68,7 @@ func (tables dispatchTables) register(symbol types.Object, value ast.Expr) {
 		return
 	}
 
-	if _, exists := tables[symbol]; !exists && isMapVariable(symbol) {
+	if _, isPresent := tables[symbol]; !isPresent && isMapVariable(symbol) {
 		tables[symbol] = literal
 	}
 }

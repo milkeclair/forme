@@ -21,19 +21,20 @@ func (scan block) producer(name *ast.Ident) string {
 }
 
 func (scan block) computed(record *ast.CompositeLit) bool {
-	computed := false
+	isComputed := false
 	ast.Inspect(record, func(node ast.Node) bool {
 		switch item := node.(type) {
 		case *ast.FuncLit:
 			return false
+
 		case *ast.CallExpr:
-			computed = computed || scan.producer(facts.IdentifierOf(item.Fun)) != ""
+			isComputed = isComputed || scan.producer(facts.IdentifierOf(item.Fun)) != ""
 		}
 
-		return !computed
+		return !isComputed
 	})
 
-	return computed
+	return isComputed
 }
 
 func (scan block) trace(expr ast.Expr) facts.GenerationPath {
@@ -44,6 +45,7 @@ func (scan block) trace(expr ast.Expr) facts.GenerationPath {
 		if saved, ok := scan.locals[scan.file.TypesInfo.Uses[item]]; ok {
 			return saved
 		}
+
 	case *ast.CompositeLit:
 		typ := scan.file.TypesInfo.TypeOf(item)
 		if _, ok := typ.Underlying().(*types.Slice); ok {
@@ -56,6 +58,7 @@ func (scan block) trace(expr ast.Expr) facts.GenerationPath {
 		if scan.computed(item) {
 			result.Constructed = 1
 		}
+
 	case *ast.CallExpr:
 		return scan.call(item, result)
 	}
@@ -77,7 +80,7 @@ func (scan block) call(item *ast.CallExpr, result facts.GenerationPath) facts.Ge
 
 	if source := scan.producer(facts.IdentifierOf(item.Fun)); source != "" {
 		typ := scan.file.TypesInfo.TypeOf(item)
-		if slice, array := typ.Underlying().(*types.Slice); array {
+		if slice, isSlice := typ.Underlying().(*types.Slice); isSlice {
 			typ = slice.Elem()
 		}
 

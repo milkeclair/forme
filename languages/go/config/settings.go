@@ -24,8 +24,8 @@ func matches(file string, entries []string) bool {
 	for _, entry := range entries {
 		pattern := path.Clean(entry)
 
-		base, recursive := strings.CutSuffix(pattern, "/...")
-		if recursive && (strings.HasPrefix(file, base+"/") || base == ".") {
+		base, isRecursive := strings.CutSuffix(pattern, "/...")
+		if isRecursive && (strings.HasPrefix(file, base+"/") || base == ".") {
 			return true
 		}
 
@@ -34,7 +34,7 @@ func matches(file string, entries []string) bool {
 		}
 
 		for _, candidate := range []string{file, path.Dir(file)} {
-			if matches, _ := path.Match(pattern, candidate); matches {
+			if isMatch, _ := path.Match(pattern, candidate); isMatch {
 				return true
 			}
 		}

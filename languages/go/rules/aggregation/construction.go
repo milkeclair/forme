@@ -40,18 +40,18 @@ func (scan block) containsElement(decl ast.Decl, element types.Type) bool {
 }
 
 func (scan block) checkConstruction(expr ast.Expr, paths []facts.GenerationPath) {
-	checked := false
+	hasChecked := false
 
 	for index, path := range paths {
 		if path.Reason == "" || path.Constructed != 0 {
 			continue
 		}
 
-		if !checked && scan.hasLiteral(expr) {
+		if !hasChecked && scan.hasLiteral(expr) {
 			return
 		}
 
-		checked = true
+		hasChecked = true
 		paths[index].Known = &facts.Completeness{Construction: true}
 	}
 }

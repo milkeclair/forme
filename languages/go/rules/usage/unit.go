@@ -9,8 +9,8 @@ import (
 
 type declarations map[types.Object]string
 
-func (names declarations) collect(file facts.Source, root bool) facts.SourceUnit {
-	unit := facts.SourceUnit{Path: file.Path, Root: root, Exports: []facts.Binding{}, Links: []facts.Link{}}
+func (names declarations) collect(file facts.Source, isRoot bool) facts.SourceUnit {
+	unit := facts.SourceUnit{Path: file.Path, Root: isRoot, Exports: []facts.Binding{}, Links: []facts.Link{}}
 
 	register := func(name *ast.Ident) {
 		if file.File.Name.Name == facts.MainName && name.Name == facts.MainName {
@@ -36,6 +36,7 @@ func (names declarations) collect(file facts.Source, root bool) facts.SourceUnit
 			if decl.Recv == nil {
 				register(decl.Name)
 			}
+
 		case *ast.GenDecl:
 			for _, name := range declaredNames(decl) {
 				register(name)
@@ -72,6 +73,7 @@ func owners(file *ast.File) []reference {
 			if decl.Body != nil {
 				result = append(result, reference{decl.Name, decl.Body})
 			}
+
 		case *ast.GenDecl:
 			for _, value := range values(decl) {
 				for index, name := range value.Names {
@@ -97,8 +99,8 @@ func (names declarations) links(file facts.Source) []facts.Link {
 				continue
 			}
 
-			target, found := names[file.TypesInfo.Uses[ident]]
-			if found {
+			target, isFound := names[file.TypesInfo.Uses[ident]]
+			if isFound {
 				links = append(links, facts.Link{Owner: owner, Target: target, Use: file.Location(ident.Pos()), Flow: flows[ident]})
 			}
 		}

@@ -30,6 +30,7 @@ func calleeName(expr ast.Expr) *ast.Ident {
 	switch item := ast.Unparen(expr).(type) {
 	case *ast.IndexExpr:
 		return facts.IdentifierOf(item.X)
+
 	case *ast.IndexListExpr:
 		return facts.IdentifierOf(item.X)
 	}

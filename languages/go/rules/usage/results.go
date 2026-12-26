@@ -15,6 +15,7 @@ func (names declarations) results(file facts.Source, body ast.Node) map[*ast.Ide
 			for _, expr := range statement.Results {
 				flows.record(expr, file.Location(expr.Pos()))
 			}
+
 		case *ast.AssignStmt:
 			ident := singleBinding(statement)
 			if ident == nil {

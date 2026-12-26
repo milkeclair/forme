@@ -69,6 +69,7 @@ func IdentifierOf(expr ast.Expr) *ast.Ident {
 	switch item := ast.Unparen(expr).(type) {
 	case *ast.Ident:
 		return item
+
 	case *ast.SelectorExpr:
 		return item.Sel
 	}

@@ -47,8 +47,10 @@ func (body testBody) inspectChildren(stmt ast.Stmt, sub *ast.FuncLit) {
 	switch loop := stmt.(type) {
 	case *ast.RangeStmt:
 		testBody{body.file, loop.Body.List, body.params}.collect()
+
 	case *ast.ForStmt:
 		testBody{body.file, loop.Body.List, body.params}.collect()
+
 	default:
 		if sub != nil {
 			testBody{body.file, sub.Body.List, sub.Type.Params}.collect()

@@ -85,6 +85,7 @@ func verifyReachability(t *testing.T, items []facts.Fact) {
 		switch fact := item.(type) {
 		case *facts.PackageUsage:
 			reached[fact.Name] = fact.Imports
+
 		case *facts.FunctionUsage:
 			reached[fact.Name] = fact.Calls
 		}
@@ -95,7 +96,7 @@ func verifyReachability(t *testing.T, items []facts.Fact) {
 	}
 
 	for _, name := range []string{"Orphan", "Generated", "example.org/sample/dead"} {
-		if usage, found := reached[name]; !found || usage.Tests || usage.Production {
+		if usage, isFound := reached[name]; !isFound || usage.Tests || usage.Production {
 			t.Fatal(name, reached)
 		}
 	}
@@ -142,6 +143,7 @@ func verifyFacts(t *testing.T, items []facts.Fact) {
 		switch fact := item.(type) {
 		case *facts.Function:
 			extracted["parameters"] = max(extracted["parameters"], fact.Parameters)
+
 		case *facts.Spacing:
 			if fact.Adjacent {
 				extracted["line"] = fact.Line
@@ -171,18 +173,22 @@ func collectObservation(item facts.Fact, extracted map[string]int) {
 		if fact.Role == "input" {
 			extracted["unused"] = fact.Unused
 		}
+
 	case *facts.Call:
 		if fact.Boolean {
 			extracted["arguments"] = fact.Arguments
 		}
+
 	case *facts.Conversion:
 		if fact.Identical && !fact.Exposed {
 			extracted["matching"] = fact.Properties
 		}
+
 	case *facts.Results:
 		if fact.TrailingError {
 			extracted["returns"] = fact.Count
 		}
+
 	case *facts.Suppression, *facts.Deprecation, *facts.Alias:
 		extracted[item.Position().Kind]++
 	}
