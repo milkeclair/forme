@@ -17,8 +17,8 @@ private def components (edges : Index × Index) (names : Names) :=
     let adjacent := (members edges.1 key).union (members edges.2 key)
     adjacent.toList.filter names.contains
 
-private def dedicated (visible : Bool) (users : Names × Names) :=
-  !visible && !users.1.isEmpty && users.2.isEmpty
+private def dedicated (isVisible : Bool) (users : Names × Names) :=
+  !isVisible && !users.1.isEmpty && users.2.isEmpty
 
 private def summarize (sources : Std.HashMap String Routine × Index) (input : Names × Index) : Option Group := Id.run do
   let (nodes, indirect) := input
@@ -38,12 +38,12 @@ private def summarize (sources : Std.HashMap String Routine × Index) (input : N
       helpers := helpers.insert key
 
   let owners := nodes.toList.flatMap fun key => (members indirect key).toList
-  let external := owners.any fun owner => !nodes.contains owner
-  let entry := owners.any fun owner => nodes.toList.any (sourcePath · != sourcePath owner)
+  let isExternal := owners.any fun owner => !nodes.contains owner
+  let hasEntry := owners.any fun owner => nodes.toList.any (sourcePath · != sourcePath owner)
 
-  if (callers.isEmpty && !entry) || helpers.isEmpty then return none
+  if (callers.isEmpty && !hasEntry) || helpers.isEmpty then return none
 
-  return some ⟨nodes, callers, helpers, receivers, external⟩
+  return some ⟨nodes, callers, helpers, receivers, isExternal⟩
 
 private def observe (pair : Group × Group) : Structure.Groups :=
   let (left, right) := pair
@@ -57,13 +57,13 @@ private def evidence (nodes : Std.HashMap String Routine) (group : Group) : Json
 
 private def finding (nodes : Std.HashMap String Routine) (pair : Group × Group) : Finding := Id.run do
   let (left, right) := pair
-  let unknown := left.uncertain || right.uncertain
-  let reason := if unknown then "間接参照があり、呼び出し元と専用性を確定できません。" else
+  let isUncertain := left.uncertain || right.uncertain
+  let reason := if isUncertain then "間接参照があり、呼び出し元と専用性を確定できません。" else
     let labels := fun group => String.intercalate "、" ((describe nodes group).map (·.name))
     s!"別々の利用元を持つ処理群が同居しています。専用関数は {labels left.helpers} と {labels right.helpers} です。"
   let groups := #[evidence nodes left, evidence nodes right]
 
-  return ⟨reason, json% {"groups":$groups}, unknown⟩
+  return ⟨reason, json% {"groups":$groups}, isUncertain⟩
 
 private abbrev Candidate := Structure.Candidate .responsibilities Finding
 

@@ -31,9 +31,9 @@ private def inspect (ctx : Context) : Array (Structure.Candidate .exposed Proble
 
     let shared := external.countP callers.contains
 
-    let independent := callers.toList.any fun name => !inside name && !external.contains name
+    let isIndependent := callers.toList.any fun name => !inside name && !external.contains name
 
-    issues := issues.push ⟨⟨external.length, shared, independent⟩, fun _ =>
+    issues := issues.push ⟨⟨external.length, shared, isIndependent⟩, fun _ =>
       Problem.mk target
       s!"{entry} とその内部処理を同じ宣言から直接利用しています。入口への集約を確認してください。"
       (json% {"entry":$entry,"target":$target,"callers":$external})⟩

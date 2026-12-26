@@ -54,9 +54,9 @@ def single := criterion "modules/singleConsumer" fun
 def vague := criterion "naming/vagueName" fun
   | .identifier item =>
     let name := item.name
-    let short := item.single && name.length == 1
+    let isShort := item.single && name.length == 1
     ["data", "state", "obj", "tmp", "temp", "foo", "bar", "baz", "val", "res", "arr", "str"].contains name ||
-      (short && name != "x" && name != "y" && name != "_")
+      (isShort && name != "x" && name != "y" && name != "_")
   | _ => false
 
 end Specification

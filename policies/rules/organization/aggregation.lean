@@ -10,8 +10,8 @@ inductive Judgment where
 
 open Judgment
 
-private def decideCondition (known holds : Bool) : Judgment :=
-  if !known then unknown else if holds then satisfied else unsatisfied
+private def decideCondition (isKnown isSatisfied : Bool) : Judgment :=
+  if !isKnown then unknown else if isSatisfied then satisfied else unsatisfied
 
 private def conjunction (conditions : List Judgment) : Judgment :=
   if conditions.contains unsatisfied then unsatisfied
@@ -19,8 +19,8 @@ private def conjunction (conditions : List Judgment) : Judgment :=
   else satisfied
 
 private def assess (path : GenerationPath) : Judgment :=
-  let complete := path.reason.isNone
-  let known := path.known.getD ⟨complete, complete, complete⟩
+  let isComplete := path.reason.isNone
+  let known := path.known.getD ⟨isComplete, isComplete, isComplete⟩
   conjunction [
     decideCondition known.construction (path.constructed > 0),
     decideCondition known.sources (path.sources.eraseDups.length >= 2),
@@ -58,8 +58,8 @@ def mixedAggregation : Policy .aggregate :=
       let path ← witness item
       let count := path.sources.eraseDups.length
 
-      let known := path.known.all fun info => info.construction && info.sources && info.types
-      let observation : Structure.Construction := ⟨known, path.constructed, count, path.types.eraseDups.length⟩
+      let isKnown := path.known.all fun info => info.construction && info.sources && info.types
+      let observation : Structure.Construction := ⟨isKnown, path.constructed, count, path.types.eraseDups.length⟩
 
       return ⟨observation, fun _ => ⟨item.location, s!"{count}つの関数の結果を集約しながら、{path.constructed}件の要素を直接計算しています。",
         json% {"producers":$(path.sources.eraseDups),"constructed":$(path.constructed)}⟩⟩⟩

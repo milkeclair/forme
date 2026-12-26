@@ -8,13 +8,13 @@ private def gapAt (block : Array Statement × Std.HashMap Nat Marker) (index : N
   let (rows, markers) := block
   let row ← rows[index]?
   let span := row.span
-  let safe := span.whitespace && span.line > span.previous && span.previous > 0
+  let isSafe := span.whitespace && span.line > span.previous && span.previous > 0
   let unsafeReason := "同一行またはコメントを含むため位置を確定できません。"
 
   if index > 0 && row.subtest && rows[index - 1]?.any (·.subtest) then
-    let reason := if safe then "同じ階層のテストケースが連続しています。" else unsafeReason
+    let reason := if isSafe then "同じ階層のテストケースが連続しています。" else unsafeReason
 
-    return ⟨.cases, safe, span, reason⟩
+    return ⟨.cases, isSafe, span, reason⟩
 
   let marker ← markers[index]?
   guard (index > 0 || !marker.known)
@@ -22,9 +22,9 @@ private def gapAt (block : Array Statement × Std.HashMap Nat Marker) (index : N
   let prior := if index > 0 then markers[index - 1]? else none
   let before := ((prior.filter (·.known)).map (·.phase)).getD .arrange
   guard (marker.phase != before)
-  let reason := if safe || index == 0 then marker.reason else unsafeReason
+  let reason := if isSafe || index == 0 then marker.reason else unsafeReason
 
-  return ⟨.phases before marker.phase, marker.known && safe, span, reason⟩
+  return ⟨.phases before marker.phase, marker.known && isSafe, span, reason⟩
 
 private def resolve (block : Array (Nat × Statement)) : Array Fact := Id.run do
   let rows := block.map Prod.snd

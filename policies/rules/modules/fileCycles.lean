@@ -6,13 +6,13 @@ private structure FileGraph where
   sources : Array String := #[]
   imports : Std.HashMap String (Array String) := {}
 
-private def fileGraph (facts : Array Fact) (test : Bool) : FileGraph := Id.run do
+private def fileGraph (facts : Array Fact) (isTest : Bool) : FileGraph := Id.run do
   let mut graph : FileGraph := {}
 
   for fact in facts do
     let .dependency dependency := fact.subject | continue
     let some link := dependency.path.files | continue
-    if dependency.typeOnly || dependency.test != test then continue
+    if dependency.typeOnly || dependency.test != isTest then continue
 
     let targets := graph.imports.getD link.source #[]
 
@@ -63,7 +63,7 @@ private def scan (graph : FileGraph) : Array (Array String) :=
   search.cycles.filter (closedPath graph)
 
 def fileCycles (facts : Array Fact) :=
-  scan (fileGraph facts (test := false)) ++ scan (fileGraph facts (test := true))
+  scan (fileGraph facts (isTest := false)) ++ scan (fileGraph facts (isTest := true))
 
 private theorem cycle_edges (graph : FileGraph) (cycle : Array String)
     (reported : cycle ∈ scan graph) :
