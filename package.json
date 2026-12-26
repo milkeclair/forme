@@ -23,8 +23,9 @@
 		"./biome/*": "./languages/typescript/engines/biome/configs/*.json"
 	},
 	"scripts": {
-		"check": "bun run build && node dist/forme.js check && bun test",
+		"check": "bun run build && bun run verify && node dist/forme.js check && bun test",
 		"build": "bun release/build/local.ts && bun run bundle",
+		"verify": "cd policies && lake env lean -DwarningAsError=true ../release/verification/audit.lean",
 		"prepack": "bun run build",
 		"bundle": "bun release/build/biome.ts && bun release/build/inspect.ts && dist/policies --catalog > dist/catalog.json && bun build cli/bin/main.ts --target=node --outfile=dist/forme.js"
 	},

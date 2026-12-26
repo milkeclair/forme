@@ -63,11 +63,11 @@ def observations (facts : Array Fact) := facts.filterMap fun fact => do
   return json% {"id":$(fact.id),"before":$before,"after":$after,"confirmed":$(gap.confirmed),
     "reason":$(gap.reason)}
 
-private inductive Kind where
+inductive Kind where
   | cases | phases
   deriving DecidableEq
 
-private def applies (kind : Kind) (gap : Gap) :=
+def applies (kind : Kind) (gap : Gap) :=
   gap.insert.isSome && match gap.boundary with
     | .cases => kind == .cases
     | .phases before after => kind == .phases && before != after
