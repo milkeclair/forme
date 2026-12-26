@@ -1,3 +1,4 @@
+import specifications.structure
 import rules.files.calls
 
 open Lean
@@ -44,10 +45,10 @@ private def summarize (sources : Std.HashMap String Routine × Index) (input : N
 
   return some ⟨nodes, callers, helpers, receivers, external⟩
 
-private def independent (pair : Group × Group) : Bool :=
+private def observe (pair : Group × Group) : Structure.Groups :=
   let (left, right) := pair
-  !left.callers.toList.any right.callers.contains &&
-    !left.receivers.toList.any right.receivers.contains
+  ⟨left.callers.toList.any right.callers.contains, left.receivers.toList.any right.receivers.contains,
+    !left.helpers.isEmpty && !right.helpers.isEmpty⟩
 
 private def evidence (nodes : Std.HashMap String Routine) (group : Group) : Json :=
   json% {"members":$(describe nodes group.nodes),
@@ -64,7 +65,9 @@ private def finding (nodes : Std.HashMap String Routine) (pair : Group × Group)
 
   return ⟨reason, json% {"groups":$groups}, unknown⟩
 
-private def inspect (graph : Graph) (input : Names × Index) : Option Finding := Id.run do
+private abbrev Candidate := Structure.Candidate .responsibilities Finding
+
+private def inspect (graph : Graph) (input : Names × Index) : Option Candidate := Id.run do
   let (names, indirect) := input
   let mut groups := []
   let mut pending := none
@@ -73,11 +76,13 @@ private def inspect (graph : Graph) (input : Names × Index) : Option Finding :=
     let some group := summarize (graph.nodes, graph.reverse) (Std.HashSet.ofList items, indirect) | continue
 
     for previous in groups do
-      if !independent (previous, group) then continue
+      let signal := observe (previous, group)
 
-      let result := finding graph.nodes (previous, group)
+      if !Structure.expected .responsibilities signal then continue
 
-      if !result.unknown then return some result
+      let result : Candidate := ⟨signal, fun _ => finding graph.nodes (previous, group)⟩
+
+      if !previous.uncertain && !group.uncertain then return some result
 
       pending := some result
 
@@ -85,9 +90,9 @@ private def inspect (graph : Graph) (input : Names × Index) : Option Finding :=
 
   return pending
 
-def responsibilities (graph : Graph) : Std.HashMap String Finding := Id.run do
+def responsibilities (graph : Graph) : Std.HashMap String Candidate := Id.run do
   let mut indirect : Index := {}
-  let mut results : Std.HashMap String Finding := {}
+  let mut results : Std.HashMap String Candidate := {}
 
   for site in graph.sites do
     if !site.direct || !graph.nodes.contains site.owner then
@@ -108,11 +113,11 @@ private theorem helper_private (visible : Bool) (users outside : Names)
   exact ⟨hidden, used, localOnly⟩
 
 private theorem independent_groups (left right : Group)
-    (hit : independent (left, right) = true) :
+    (hit : Structure.expected .responsibilities (observe (left, right)) = true) :
     (∀ name ∈ left.callers.toList, right.callers.contains name = false) ∧
     (∀ name ∈ left.receivers.toList, right.receivers.contains name = false) := by
-  simp only [independent, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false, Bool.not_eq_true] at hit
+  simp only [Structure.expected, observe, decide_eq_true_eq, List.any_eq_false, Bool.not_eq_true] at hit
 
-  exact hit
+  exact ⟨hit.1, hit.2.1⟩
 
 end FileRoles
