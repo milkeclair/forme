@@ -2,10 +2,11 @@ import { invoke } from "../runtime/invoke";
 import { coverage, type OrganizationIssue, type Outcome } from "./coverage";
 import { type Boundary, type Decision, explain } from "./explain";
 import { generated } from "./generated";
-import type { Fact } from "./subject";
+import type { Fact, TestGap } from "./subject";
 import { encodeReview, type Review } from "./surface";
 
 interface Analysis {
+	gaps: (Omit<TestGap, "kind"> & { id: number })[];
 	outcomes: Outcome[];
 	organization: OrganizationIssue[];
 	diagnostics: Result[];
@@ -107,6 +108,20 @@ const finding = (fact: Fact, { rule, message }: Result) => {
 	return { file, insert, rule, message: `${label}${message}` };
 };
 
+const resolveGaps = (facts: Fact[], gaps: Analysis["gaps"]) => {
+	const resolved = [...facts];
+
+	for (const { id, ...gap } of gaps) {
+		resolved[id] = {
+			file: facts[id].file,
+			insert: gap.insert ?? undefined,
+			subject: { kind: "testGap", ...gap },
+		};
+	}
+
+	return resolved;
+};
+
 export const evaluate = (
 	facts: Fact[],
 	{ outputs, review, record }: Context,
@@ -116,14 +131,10 @@ export const evaluate = (
 		review: review ? encodeReview(review) : null,
 	};
 	const output = invoke(JSON.stringify(input));
-	const {
-		outcomes,
-		organization,
-		diagnostics,
-		decisions,
-		layout,
-		fileCycles,
-	}: Analysis = JSON.parse(output);
+	const response: Analysis = JSON.parse(output);
+
+	const { gaps, diagnostics, organization, decisions } = response;
+	const resolved = resolveGaps(facts, gaps);
 	const results = diagnostics.filter((issue) => issue.id < facts.length);
 
 	const analysis = review
@@ -142,24 +153,26 @@ export const evaluate = (
 		record?.(
 			summary(review, {
 				items: analysis.boundaries,
-				outcomes,
-				facts,
+				outcomes: response.outcomes,
+				facts: resolved,
 				uncertain,
 			}),
 		);
 	}
 
-	const findings = results.map((result) => finding(facts[result.id], result));
+	const findings = results.map((result) =>
+		finding(resolved[result.id], result),
+	);
 
 	return [
 		...findings,
-		...layout.map(({ directory, errors }) => ({
+		...response.layout.map(({ directory, errors }) => ({
 			rule: "modules/directoryLevel",
 			file: directory,
 			message: errors.join("\n  "),
 		})),
 		...(analysis?.findings ?? []),
-		...fileCycles.map(cycleFinding),
+		...response.fileCycles.map(cycleFinding),
 		...organization
 			.filter((item) => !item.unknown)
 			.map(({ evidence, ...issue }) => ({

@@ -41,7 +41,18 @@ export const consumer = (
 	const base = receiver(call.expression);
 	const chained = is.isCallExpression(base);
 	const inputs = chained ? base.arguments.slice(0, 1) : call.arguments;
-	const { choices, inline } = action(inputs, context);
 
-	return { chained, choices, inline, hasInput: inputs.length > 0 };
+	const { origins, helpers, inlineCall } = action(inputs, context);
+
+	return {
+		origins,
+		helpers,
+		form: {
+			chained,
+			inlineCall,
+			hasInput: inputs.length > 0,
+			conditional: false,
+			errorGuard: false,
+		},
+	};
 };

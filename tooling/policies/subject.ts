@@ -41,16 +41,39 @@ type FunctionUsage = {
 
 type TestPhase = "arrange" | "act" | "consume" | "testCase";
 
-interface TestGap {
+export interface TestGap {
 	kind: "testGap";
 	before: TestPhase;
 	after: TestPhase;
 	confirmed: boolean;
-	missing: boolean;
+	insert?: number | null;
 	reason: string;
 }
 
+interface CallForm {
+	chained: boolean;
+	inlineCall: boolean;
+	hasInput: boolean;
+	conditional: boolean;
+	errorGuard: boolean;
+}
+
+interface ResultUse {
+	origins: number[];
+	helpers: number[];
+	form: CallForm;
+}
+
+interface TestLine {
+	kind: "testLine";
+	span: { previous: number; line: number; whitespace: boolean };
+	subtest: boolean;
+	use?: ResultUse;
+	bindings: number[];
+}
+
 type Subject =
+	| TestLine
 	| TestGap
 	| { kind: "packageUsage"; name: string; imports: Reachability }
 	| FunctionUsage

@@ -106,7 +106,11 @@ export const action = (
 		trace(input);
 	}
 
-	const choices = products.size ? products : helpers;
+	const position = (stmt: Statement) => block.statements.indexOf(stmt);
 
-	return { choices: [...choices], inline: inline.size > 0 };
+	return {
+		origins: [...products].map(position),
+		helpers: [...helpers].map(position),
+		inlineCall: inline.size > 0,
+	};
 };

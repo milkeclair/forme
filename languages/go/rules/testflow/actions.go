@@ -63,7 +63,7 @@ func (body testBody) produces(expr ast.Expr) bool {
 // 標準関数による変換やフィールド参照を経由しても、元の代入を探す。
 func (body testBody) origins(node ast.Node, end int) []int {
 	inputs := body.inputs(node)
-	var origins []int
+	origins := []int{}
 
 	for index := end - 1; index >= 0; index-- {
 		assign, ok := body.statements[index].(*ast.AssignStmt)
@@ -72,7 +72,7 @@ func (body testBody) origins(node ast.Node, end int) []int {
 		}
 
 		if assign.Tok != token.DEFINE || len(assign.Rhs) != 1 {
-			return nil
+			return []int{}
 		}
 
 		expr := assign.Rhs[0]
