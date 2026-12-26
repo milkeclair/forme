@@ -16,6 +16,9 @@ private def components (edges : Index × Index) (names : Names) :=
     let adjacent := (members edges.1 key).union (members edges.2 key)
     adjacent.toList.filter names.contains
 
+private def dedicated (visible : Bool) (users : Names × Names) :=
+  !visible && !users.1.isEmpty && users.2.isEmpty
+
 private def summarize (sources : Std.HashMap String Routine × Index) (input : Names × Index) : Option Group := Id.run do
   let (nodes, indirect) := input
   let mut callers : Names := {}
@@ -30,7 +33,7 @@ private def summarize (sources : Std.HashMap String Routine × Index) (input : N
 
     if !item.receiver.isEmpty then receivers := receivers.insert item.receiver
 
-    if !item.visible && !users.isEmpty && outside.isEmpty then
+    if dedicated item.visible (users, outside) then
       helpers := helpers.insert key
 
   let owners := nodes.toList.flatMap fun key => (members indirect key).toList
@@ -95,5 +98,21 @@ def responsibilities (graph : Graph) : Std.HashMap String Finding := Id.run do
     results := results.insert file result
 
   return results
+
+private theorem helper_private (visible : Bool) (users outside : Names)
+    (hit : dedicated visible (users, outside) = true) :
+    visible = false ∧ users.isEmpty = false ∧ outside.isEmpty = true := by
+  simp only [dedicated, Bool.and_eq_true, Bool.not_eq_true'] at hit
+  obtain ⟨⟨hidden, used⟩, localOnly⟩ := hit
+
+  exact ⟨hidden, used, localOnly⟩
+
+private theorem independent_groups (left right : Group)
+    (hit : independent (left, right) = true) :
+    (∀ name ∈ left.callers.toList, right.callers.contains name = false) ∧
+    (∀ name ∈ left.receivers.toList, right.receivers.contains name = false) := by
+  simp only [independent, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false, Bool.not_eq_true] at hit
+
+  exact hit
 
 end FileRoles

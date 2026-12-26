@@ -38,3 +38,11 @@ theorem merge_respects_limit (helper : Helper) (allowed : canMerge helper = true
       reduceCtorEq, imp_false, Bool.not_eq_true, forall_eq, decide_eq_false_iff_not, Nat.not_lt]
 
   exact allowed.2
+
+private theorem merge_conditions (helper : Helper) (allowed : canMerge helper = true) :
+    helper.scope.all sameOwner = true ∧ helper.consumers = 1 ∧
+      helper.lines ≤ maxHelperLines ∧ helper.statements ≤ maxStatements ∧ helper.merged ≤ fileLineLimit := by
+  simp only [canMerge, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at allowed
+  obtain ⟨⟨⟨⟨scope, unique⟩, lines⟩, statements⟩, merged⟩ := allowed
+
+  exact ⟨scope, unique, lines, statements, merged⟩

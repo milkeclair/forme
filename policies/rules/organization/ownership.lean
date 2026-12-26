@@ -32,6 +32,11 @@ private structure Group where
 private def description (group : Group) :=
   group.entry ++ " → " ++ String.intercalate "、" group.exclusive
 
+private def exclusiveOwner (owners : Names) : Option String :=
+  match owners.toList with
+  | [entry] => some entry
+  | _ => none
+
 private def inspect (graph : Graph) (files : Names) : Array Group := Id.run do
   let entries := files.filter fun file =>
     graph.scope.roots.contains file || graph.scope.entries.contains file || (members graph.incoming file).toList.any (!files.contains ·)
@@ -46,7 +51,7 @@ private def inspect (graph : Graph) (files : Names) : Array Group := Id.run do
 
     if sources.isEmpty then unknown := unknown.insert file
 
-    if let [entry] := sources.toList then
+    if let some entry := exclusiveOwner sources then
       groups := add groups (entry, file)
 
   let mut results := #[]
@@ -75,5 +80,16 @@ def mixedOwnership : Policy :=
       if groups.size < 2 then #[] else
         #[⟨dir, s!"{groups.size}つの入口の専用実装が混在しています。{String.intercalate "\n  " (groups.toList.map description)}",
           json% {"owners":$groups}⟩]⟩
+
+private theorem single_owner (owners : Names) (entry : String)
+    (assigned : exclusiveOwner owners = some entry) : owners.toList = [entry] := by
+  unfold exclusiveOwner at assigned
+  split at assigned
+  · next name same =>
+    have equal : name = entry := Option.some.inj assigned
+
+    rw [same, equal]
+
+  · contradiction
 
 end Organization

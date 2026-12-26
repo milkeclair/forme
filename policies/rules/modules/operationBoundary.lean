@@ -61,20 +61,23 @@ private def restrictions (intent : Intent) (functions : Array Exposure) : Array 
 
   return #["設計意図が必要な参照がありません。不要な設定を削除してください。"]
 
-private def problems (intent : Option Intent) (functions : Array Exposure) : Array String := Id.run do
-  let mut errors := (intent.map (restrictions · functions)).getD #[]
+private def violation : Basis → Option String
+  | .internalUse => some "独立して選択される操作を経由せず、その内部実装を参照しています。"
+  | .restricted => some "api の公開範囲外から関数を利用しています。"
+  | .missing => some "分離の根拠が不足しています。利用元にまとめるか、modules.boundaries に why を指定してください。"
+  | _ => none
+
+private def problems (intent : Option Intent) (functions : Array Exposure) :=
+  let errors := (intent.map (restrictions · functions)).getD #[]
   let reasons := functions.flatMap fun fn => fn.users.map (·.basis)
+  let order : Array Basis := #[.internalUse, .restricted, .missing]
+  errors ++ (order.filter reasons.contains).filterMap violation
 
-  if reasons.contains .internalUse then
-    errors := errors.push "独立して選択される操作を経由せず、その内部実装を参照しています。"
-
-  if reasons.contains .restricted then
-    errors := errors.push "api の公開範囲外から関数を利用しています。"
-
-  if reasons.contains .missing then
-    errors := errors.push "分離の根拠が不足しています。利用元にまとめるか、modules.boundaries に why を指定してください。"
-
-  return errors
+private theorem violation_iff (basis : Basis) :
+    (violation basis).isSome = true ↔
+      basis = .internalUse ∨ basis = .restricted ∨ basis = .missing := by
+  cases basis <;> simp only [violation, Option.isSome_none, Option.isSome_some, reduceCtorEq,
+    Bool.false_eq_true, or_self, or_true, true_or]
 
 def reviewBoundaries (surface : Surface) (view : Visibility.View) : Array BoundaryDecision := Id.run do
   let scopes := dispatchScopes surface.declarations.selectors

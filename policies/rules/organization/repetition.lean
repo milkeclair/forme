@@ -73,6 +73,9 @@ private def connections (graph : Graph) (group : Names) : Option (List (String �
 
   return links.mergeSort fun left right => left.1 < right.1 || (left.1 == right.1 && left.2 <= right.2)
 
+private def candidate (files group : Names) :=
+  decide (3 ≤ group.size) && group.size != files.size
+
 private def inspect (graph : Graph) (files : Names) : Array Problem := Id.run do
   let groups := buckets files
   let mut reported : Names := {}
@@ -84,7 +87,7 @@ private def inspect (graph : Graph) (files : Names) : Array Problem := Id.run do
   for key in sorted do
     let group := members groups key
 
-    if group.size < 3 || group.size == files.size then continue
+    if !candidate files group then continue
 
     if group.toList.any (fun file => reported.contains file || graph.scope.roots.contains file) then continue
 
@@ -103,5 +106,12 @@ private def inspect (graph : Graph) (files : Names) : Array Problem := Id.run do
 def repeatedPrefix : Policy :=
   ⟨"modules/repeatedPrefix", "同じ接頭辞のファイルが連携しています。",
     fun ctx => inScopes (ctx.graph.directories, ctx.graph.scope.tests) fun _ files => inspect ctx.graph files⟩
+
+private theorem proper_group (files group : Names) (subset : group.size ≤ files.size)
+    (hit : candidate files group = true) : 3 ≤ group.size ∧ group.size < files.size := by
+  simp only [candidate, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at hit
+  obtain ⟨minimum, different⟩ := hit
+
+  exact ⟨minimum, Nat.lt_of_le_of_ne subset different⟩
 
 end Organization
