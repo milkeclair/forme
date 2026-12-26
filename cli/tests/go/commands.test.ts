@@ -104,3 +104,27 @@ test(
 	},
 	timeout,
 );
+
+test(
+	"go mod tidy の差分を報告し、--write でも依存関係には触れない",
+	() => {
+		const extra =
+			manifest +
+			"\nrequire example.org/unused v1.0.0\n\nreplace example.org/unused => ./unused\n";
+		writeFileSync(project, extra);
+		writeFileSync(config, JSON.stringify({ go: { engines: ["analyzer"] } }));
+		writeFileSync(source, "package main\n\nfunc main() {}\n");
+
+		const result = run("check", "go", "--write", "--json");
+		const { diagnostics } = JSON.parse(result.stdout.toString());
+
+		expect(diagnostics).toContainEqual(
+			expect.objectContaining({
+				rule: "dependencies/tidy",
+				message: expect.stringContaining("example.org/unused"),
+			}),
+		);
+		expect(readFileSync(project, "utf8")).toBe(extra);
+	},
+	timeout,
+);

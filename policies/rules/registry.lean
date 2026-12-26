@@ -28,11 +28,11 @@ import rules.modules.noCycle
 import rules.unused.reachability
 
 def goRules := [unusedPackages, unusedFunctions, testOnly, Limits.returnCount,
-  Limits.nesting, redundantAlias, duplicateShape, deprecatedApi, noSuppression]
+  Limits.nesting, redundantAlias, duplicateShape, deprecatedApi, noSuppression, dependencyDiff]
 
 def leanRules := ProofStyle.proofStyle ++ SpacingPolicy.spacingRules
 
-def typescriptRules := [overlappingShape, inlineProps, duplicateShape] ++ Script.checks
+def typescriptRules := [overlappingShape, inlineProps, duplicateShape, deprecatedApi] ++ Script.checks
 
 def additional := [overlappingShape, inlineProps] ++ Script.checks ++ leanRules
 

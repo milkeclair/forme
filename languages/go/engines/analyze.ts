@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import type { ReviewReport } from "../../../tooling/policies/evaluate";
 import { evaluate } from "../../../tooling/policies/evaluate";
 import type { Fact } from "../../../tooling/policies/subject";
@@ -10,6 +11,26 @@ interface Analysis {
 	facts: (Fact["subject"] & { file: string; line?: number; id: number })[];
 }
 
+const tidy = (cwd: string): Fact => {
+	const result = spawnSync("go", ["mod", "tidy", "-diff"], {
+		cwd,
+		encoding: "utf8",
+	});
+
+	if (
+		result.error ||
+		result.status === null ||
+		(result.status !== 0 && !result.stdout)
+	) {
+		throw result.error ?? Error(result.stderr);
+	}
+
+	return {
+		file: "go.mod",
+		subject: { kind: "moduleDiff", status: result.status, diff: result.stdout },
+	};
+};
+
 export const analyze = (
 	cwd: string,
 	settings: Pick<ReturnType<typeof load>, "options" | "levels"> & {
@@ -20,11 +41,15 @@ export const analyze = (
 	const output = invoke(cwd, { input: settings.options });
 	const { facts, surface }: Analysis = JSON.parse(output);
 
-	const located = (facts ?? []).map(({ file, line, ...subject }) => ({
+	const located: Fact[] = (facts ?? []).map(({ file, line, ...subject }) => ({
 		file,
 		line,
 		subject,
 	}));
+
+	if (settings.review && settings.levels.get("dependencies/tidy") !== "off") {
+		located.push(tidy(cwd));
+	}
 
 	const outputs = settings.options.generated;
 

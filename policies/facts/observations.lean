@@ -42,7 +42,8 @@ inductive Observation where
   | matching (pair : ShapePair)
   | props (properties : Nat) (repeated : Bool)
   | overlap (source target : Nat)
-  | deprecation
+  | deprecation (message : String)
+  | moduleDiff (status : Nat) (diff : String)
   | suppression
   | neighbors (pair : Adjacency)
   | conclusion (depth : Nat)

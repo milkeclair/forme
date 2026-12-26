@@ -32,26 +32,23 @@ export const compiler = (
 			...program.getSemanticDiagnostics(),
 		]);
 
-		if (!issues.length) {
-			const graph = inspect(program, settings);
-			issues.push(
-				...lint,
-				...evaluate([...collect(graph), ...rules.checks(graph)], {
-					outputs: settings.roots.generated,
-					review: record
-						? { ...settings.modules, surface: surface(graph) }
-						: undefined,
-					record,
-				}),
-			);
-		} else {
-			issues.push(...lint);
-		}
+		const deprecated =
+			settings.levels.get("deprecated/api") === "off"
+				? []
+				: rules.deprecated(program);
+		const graph = issues.length ? undefined : inspect(program, settings);
+		const facts = graph
+			? [...collect(graph), ...rules.checks(graph), ...deprecated]
+			: deprecated;
+		const review =
+			record && graph
+				? { ...settings.modules, surface: surface(graph) }
+				: undefined;
 
-		if (settings.levels.get("deprecated/api") !== "off") {
-			issues.push(...rules.deprecated(program));
-		}
-
-		return issues;
+		return [
+			...issues,
+			...lint,
+			...evaluate(facts, { outputs: settings.roots.generated, review, record }),
+		];
 	});
 };

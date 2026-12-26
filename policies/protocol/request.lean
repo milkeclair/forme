@@ -26,7 +26,12 @@ private def decodeSubject (item : Json) : Except String Subject := do
   | "matching" => return .observed (.matching (← fromJson? item))
   | "props" => return .observed (.props (← item.getObjValAs? Nat "properties") (← item.getObjValAs? Bool "repeated"))
   | "overlap" => return .observed (.overlap (← item.getObjValAs? Nat "source") (← item.getObjValAs? Nat "target"))
-  | "deprecation" => return .observed .deprecation
+  | "deprecation" =>
+    let detail := (item.getObjValAs? String "message").toOption
+    let name := (item.getObjValAs? String "name").toOption.getD ""
+
+    return .observed (.deprecation (detail.getD (name ++ " は非推奨です。")))
+  | "moduleDiff" => return .observed (.moduleDiff (← item.getObjValAs? Nat "status") (← item.getObjValAs? String "diff"))
   | "suppression" => return .observed .suppression
   | "conclusion" => return .observed (.conclusion (← item.getObjValAs? Nat "depth"))
   | "hypothesis" => return .observed (.hypothesis (← item.getObjValAs? Bool "typed"))
