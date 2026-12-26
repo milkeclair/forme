@@ -98,6 +98,8 @@ interface PackageUse {
 }
 
 type Subject =
+	| { kind: "flag"; name: string }
+	| { kind: "inlineFields"; count: number }
 	| { kind: "postulate"; name: string }
 	| { kind: "proofUses"; name: string; dependencies: string[] }
 	| ExportUse

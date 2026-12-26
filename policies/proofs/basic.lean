@@ -104,4 +104,20 @@ theorem props : Evidence Specification.props inlineProps := by
   · refine ⟨#[⟨0, .observed (.props 4 true)⟩], ?_⟩
     decide +kernel
 
+theorem inlineShape : Evidence Specification.inlineObject inlineObject := by
+  refine ⟨rfl, selection _, ?_, ?_⟩
+  · refine ⟨#[⟨0, .observed (.inlineFields 5)⟩], ?_⟩
+    decide +kernel
+
+  · refine ⟨#[⟨0, .observed (.inlineFields 4)⟩], ?_⟩
+    decide +kernel
+
+theorem booleanName : Evidence Specification.booleanName booleanPrefix := by
+  refine ⟨rfl, selection _, ?_, ?_⟩
+  · refine ⟨#[⟨0, .observed (.flag "ready")⟩], ?_⟩
+    decide +kernel
+
+  · refine ⟨#[⟨0, .observed (.flag "isReady")⟩], ?_⟩
+    decide +kernel
+
 end Proof

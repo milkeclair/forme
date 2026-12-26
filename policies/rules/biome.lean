@@ -1,4 +1,5 @@
 import rules.functions.limits
+import rules.naming.booleanPrefix
 import rules.types.comparison
 import rules.spacing.adjacency
 
@@ -34,7 +35,7 @@ def table := json% {
     "nestedUtilities":$utilities
   },
   "names":{
-    "boolean":"^(is|has|can|should|will|did|was|needs)[A-Z]",
+    "boolean":$("^(" ++ String.intercalate "|" flagPrefixes ++ ")[A-Z]"),
     "timers":$timers,
     "milliseconds":["Ms","_MS"]
   },

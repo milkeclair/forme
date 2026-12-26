@@ -16,7 +16,7 @@ private def excessive (output : Returns) :=
   decide (output.count - output.trailingError.toNat > 2)
 
 def returnCount : Rule :=
-  ⟨"functions/returnCount", "末尾の error を除き、戻り値は2つまでにしてください。",
+  ⟨"functions/returnCount", "位置で区別する戻り値は2つまでにしてください。",
     selectFacts fun
       | .observed (.result output) => excessive output
       | _ => false⟩

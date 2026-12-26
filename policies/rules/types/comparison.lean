@@ -37,8 +37,8 @@ theorem overlap_iff (source target : Nat) :
 
 def inlineLimit := 4
 
-private def inlineCandidate (properties : Nat) (repeated : Bool) :=
-  properties <= inlineLimit && !(repeated && properties >= minimumFields)
+private def inlineCandidate (properties : Nat) (isRepeated : Bool) :=
+  properties <= inlineLimit && !(isRepeated && properties >= minimumFields)
 
 def inlineProps : Rule :=
   ⟨"react/inlineProps", "はこのコンポーネントだけで使うため、引数に直接記述してください。",
@@ -49,3 +49,9 @@ def inlineProps : Rule :=
 theorem prefer_shared_type (count : Nat) (width : count ≥ minimumFields) :
     inlineCandidate count true = false := by
   simp only [inlineCandidate, width, decide_true, Bool.true_and, Bool.not_true, Bool.and_false]
+
+def inlineObject : Rule :=
+  ⟨"types/inlineObject", "5項目以上の匿名構造体には名前を付けてください。",
+    selectFacts fun
+      | .observed (.inlineFields count) => count > inlineLimit
+      | _ => false⟩

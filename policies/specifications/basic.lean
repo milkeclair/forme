@@ -52,4 +52,14 @@ def props := criterion "react/inlineProps" fun
   | .observed (.props count repeated) => count <= inlineFields && !(repeated && count >= 3)
   | _ => false
 
+def inlineObject := criterion "types/inlineObject" fun
+  | .observed (.inlineFields count) => count > inlineFields
+  | _ => false
+
+def booleanName := criterion "naming/booleanPrefix" fun
+  | .observed (.flag name) =>
+    !["is", "has", "can", "should", "will", "did", "was", "needs"].any fun word =>
+      name.startsWith word && (name.drop word.length).front?.any Char.isUpper
+  | _ => false
+
 end Specification
