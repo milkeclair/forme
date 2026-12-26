@@ -1,4 +1,5 @@
 import registry.verified
+import rules.proofs
 import rules.unused.script
 import facts.subject
 import Std.Data.HashMap
@@ -39,6 +40,10 @@ private def edits (facts : Array Fact) (items : Array Json) := Id.run do
 private def message (subject : Option Subject) (fallback : String) : String :=
   match subject with
   | some (.observed (.deprecation text)) | some (.observed (.moduleDiff _ text)) => text
+  | some (.observed (.postulate name)) => name ++ " は" ++ fallback
+  | some (.observed (.proofUses name dependencies)) =>
+    let invalid := dependencies.filter (!ProofStyle.trusted.contains ·)
+    name ++ " は" ++ fallback ++ " " ++ String.intercalate "、" invalid
   | some (.script usage) => Script.message usage fallback
   | some (.observed (.methods item)) => fallback ++ " " ++ String.intercalate ", " item.names.toList
   | some (.observed (.renamed name _)) => name ++ " " ++ fallback

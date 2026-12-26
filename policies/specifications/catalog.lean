@@ -13,7 +13,8 @@ def catalog := [
   packages, callable, testOnly, results, depth, aliasType, matching,
   deprecated, suppression, tidy, contained, props, source, binding,
   member, dependencies, methodGroup, renamed, typesOnly, contextFactory,
-  conclusion, hypothesis, simplification, returning, control, branches, blanks
+  conclusion, hypothesis, simplification, returning, control, branches, blanks,
+  noAxiom, trustedAxioms
 ]
 
 -- 一覧外の名前には違反例が存在しないため、登録用の証明を構成できない。

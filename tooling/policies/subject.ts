@@ -98,6 +98,8 @@ interface PackageUse {
 }
 
 type Subject =
+	| { kind: "postulate"; name: string }
+	| { kind: "proofUses"; name: string; dependencies: string[] }
 	| ExportUse
 	| PackageUse
 	| { kind: "sourceUse"; shipped: boolean; support: boolean; tested: boolean }

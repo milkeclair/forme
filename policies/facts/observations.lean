@@ -54,3 +54,5 @@ inductive Observation where
   | renamed (name target : String)
   | moduleFile (name : String) (typeOnly : Bool)
   | contextFactory
+  | postulate (name : String)
+  | proofUses (name : String) (dependencies : List String)

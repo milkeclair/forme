@@ -1,3 +1,4 @@
+import Lean.Util.CollectAxioms
 import Lean.Meta.Match.MatcherApp.Basic
 import Lean.Elab.Frontend
 import Lean.Meta.ForEachExpr

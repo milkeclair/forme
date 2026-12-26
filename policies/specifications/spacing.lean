@@ -56,4 +56,13 @@ def tests := criterion "spacing/betweenTestCases" fun
     | .phases .. => false
   | _ => false
 
+def noAxiom := criterion "proofs/noAxiom" fun
+  | .observed (.postulate _) => true
+  | _ => false
+
+def trustedAxioms := criterion "proofs/trustedAxioms" fun
+  | .observed (.proofUses _ dependencies) =>
+    dependencies.any fun name => !["propext", "Classical.choice", "Quot.sound"].contains name
+  | _ => false
+
 end Specification
