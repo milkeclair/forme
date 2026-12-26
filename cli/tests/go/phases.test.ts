@@ -127,3 +127,66 @@ test(
 	},
 	timeout,
 );
+
+const missingGaps = 3;
+
+const table = `package main
+
+import "testing"
+
+func TestTable(t *testing.T) {
+ cases := []struct{name string; input, want int}{
+  {"zero",0,0},
+  {"one",1,2},
+ }
+
+ for _, tt := range cases {
+  t.Run(tt.name, func(t *testing.T) {
+   input := tt.input
+   got := double(input)
+   if got != tt.want {
+    t.Errorf("got %d", got)
+   }
+  })
+ }
+
+ for _, tt := range cases {
+  got := double(tt.input)
+  if got != tt.want {
+   t.Error(tt.name)
+  }
+ }
+}
+`;
+
+test(
+	"テーブルの各行はそのままに、サブテストとループ直下のAAAを区切る",
+	() => {
+		const path = join(cwd, "main_test.go");
+		writeFileSync(project, "module example.org/phases\n\ngo 1.23.0\n");
+		writeFileSync(
+			source,
+			"package main\nfunc main(){}\nfunc double(n int)int{return n+n}\n",
+		);
+		writeFileSync(config, JSON.stringify({ go: { engines: ["analyzer"] } }));
+		writeFileSync(path, table);
+		const expected = table
+			.replace("   got :=", "\n   got :=")
+			.replaceAll(/^( +)if got/gm, "\n$1if got");
+
+		const initial = run("check", "--json");
+		const { diagnostics } = JSON.parse(initial.stdout.toString());
+
+		expect(
+			diagnostics.filter(
+				(item: { rule: string }) => item.rule === "spacing/testPhases",
+			),
+		).toHaveLength(missingGaps);
+
+		for (const pass of ["--write", "--write"]) {
+			run("check", pass);
+			expect(readFileSync(path, "utf8")).toBe(expected);
+		}
+	},
+	timeout,
+);
