@@ -1,10 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+	closeSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	openSync,
 	readFileSync,
+	readSync,
 	renameSync,
 	rmSync,
 	writeFileSync,
@@ -28,6 +31,28 @@ const maxBuffer = 268_435_456;
 
 const checksum = (bytes: Buffer) => {
 	return createHash("sha256").update(bytes).digest("hex");
+};
+
+const chunkSize = 1_048_576;
+
+const fileDigest = (path: string) => {
+	const hash = createHash("sha256");
+	const chunk = Buffer.allocUnsafe(chunkSize);
+	const file = openSync(path, "r");
+
+	try {
+		for (;;) {
+			const size = readSync(file, chunk);
+
+			if (!size) {
+				return hash.digest("hex");
+			}
+
+			hash.update(chunk.subarray(0, size));
+		}
+	} finally {
+		closeSync(file);
+	}
 };
 
 const download = (url: string) => {
@@ -120,7 +145,7 @@ export const executable = (name: Tool): string => {
 	const cache = join(root, "forme", digest);
 	const target = join(cache, name + suffix);
 
-	if (existsSync(target) && checksum(readFileSync(target)) === digest) {
+	if (existsSync(target) && fileDigest(target) === digest) {
 		return target;
 	}
 
