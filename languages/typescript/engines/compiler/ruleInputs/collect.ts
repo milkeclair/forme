@@ -5,6 +5,7 @@ import type { Graph } from "../graph/inspect";
 import { authored } from "../references/authored";
 import { forwarding } from "../references/forwarding";
 import { location } from "../references/location";
+import { testPaths } from "../testPaths/collect";
 import { calls } from "./calls/inspect";
 import { comments } from "./comments";
 import { comparisons } from "./comparisons";
@@ -63,6 +64,7 @@ export const collect = (graph: Graph) => {
 			...phases(index, graph.roots),
 			...forwarding(index),
 		]),
+		...testPaths(graph),
 		...inlineProps(graph),
 		...helpers(graph),
 		...imports(graph),

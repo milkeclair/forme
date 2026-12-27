@@ -82,6 +82,13 @@
 					"entry": ["check", "install"],
 					"kind": "unit"
 				},
+				"languages/typescript/engines/compiler/testPaths": {
+					"kind": "unit",
+					"why": "本番コードの分岐とテストの入力・検証先を同じ関数宣言に対応付け、言語共通の経路判定へ渡す。"
+				},
+				"languages/typescript/engines/compiler/testPaths/values": {
+					"why": "分岐とテストで参照する関数や定数の解決を揃え、同名の別の宣言との混同を防ぐ。"
+				},
 				"languages/typescript/engines/compiler": {
 					"why": "コンパイラの診断形式に依存する変換を集約し、個別規約からも同じ位置表現を使うため。",
 					"kind": "unit"
