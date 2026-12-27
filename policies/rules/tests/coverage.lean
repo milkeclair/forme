@@ -37,7 +37,7 @@ private def reason (path : Requirement) : String :=
     if path.calls.any (·.reaches == .yes) then "この入力の結果を独立した期待値で検証してください。"
     else "この条件を満たすテスト入力と期待値を追加してください。"
   else if path.calls.any (fun call => call.reaches == .yes && call.verifies == .possible) then
-    "失敗条件を解決できません。期待値との比較と失敗の伝播を確認してください。"
+    "両経路で検証の成否が変わるか特定できません。期待値と失敗の伝播を確認してください。"
   else "到達する入力を確定できません。定数のテストケースを追加してください。"
 
 def describe (paths : List Requirement) : String :=

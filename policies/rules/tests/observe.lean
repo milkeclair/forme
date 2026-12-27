@@ -44,8 +44,8 @@ private def verification (decision : Guard × String) (call : Invocation) : Cert
 
   let (condition, effect) := decision
 
-  if effect == "return" then
-    return if call.check == "equal" && call.expected != "?" then .yes else .possible
+  -- 戻り値を比較していても、両経路の結果を区別できる根拠が要る。
+  if effect == "return" then return .possible
 
   let .ok packed := Json.parse effect | return .possible
   let .ok [yes, no] := fromJson? (α := List String) packed | return .possible
