@@ -10,6 +10,7 @@ import type { FileIndex } from "../references/indexFile";
 import { location } from "../references/location";
 import { original } from "../references/original";
 import { unwrap } from "../references/unwrap";
+import { moduleExports } from "../types/moduleExports";
 import { inventory } from "./inventory";
 import { recordUsers } from "./recordUsers";
 import { runtimeFiles } from "./runtimeFiles";
@@ -50,14 +51,9 @@ const published = (
 	isEntry: boolean,
 ) => {
 	const { checker, source } = index;
-	const module = checker.getSymbolOfSourceFile(source.fileName);
 	const functions = new Map<number, Operation>();
 
-	if (!module) {
-		return functions;
-	}
-
-	for (const exposed of checker.getExportsOfModule(module)) {
+	for (const exposed of moduleExports(checker)(source)) {
 		const symbol = original(checker, exposed);
 
 		if (!symbol) {

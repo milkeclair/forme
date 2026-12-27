@@ -3,6 +3,7 @@ import type { Operation } from "../../../../../tooling/policies/surface";
 import type { FileIndex } from "../references/indexFile";
 import { location } from "../references/location";
 import { original } from "../references/original";
+import { symbolsFor } from "../types/symbolsFor";
 import type { sourceUnit } from "./sourceUnit";
 
 export const recordUsers = (
@@ -37,15 +38,11 @@ export const recordUsers = (
 			!is.isJsxClosingElement(parent)
 		);
 	});
-	// 型検査器との通信を識別子ごとに行わず、ファイル単位で解決する。
-	const symbols = checker.getSymbolAtLocation(references);
 
-	for (const [offset, node] of references.entries()) {
-		const parent = node.parent;
-		const binding = is.isShorthandPropertyAssignment(parent)
-			? checker.getShorthandAssignmentValueSymbol(parent)
-			: symbols[offset];
-		const symbol = original(checker, binding);
+	const symbols = symbolsFor(checker);
+
+	for (const node of references) {
+		const symbol = original(checker, symbols.binding(node));
 		connect(node, symbol);
 		const target = symbol && functions.get(symbol.id);
 

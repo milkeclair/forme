@@ -1,10 +1,15 @@
 import type { Identifier, Node, SourceFile } from "typescript/ast";
 import * as is from "typescript/ast/is";
 import type { Checker } from "typescript/sync";
+import { symbolsFor } from "../types/symbolsFor";
 
 export const indexFile = (
 	source: SourceFile,
-	{ checker, outputs }: { checker: Checker; outputs: string[] },
+	{
+		checker,
+		outputs,
+		isGenerated,
+	}: { checker: Checker; outputs: string[]; isGenerated: boolean },
 ) => {
 	const nodes: Node[] = [];
 	const identifiers = new Map<string, Identifier[]>();
@@ -22,31 +27,23 @@ export const indexFile = (
 	};
 
 	visit(source);
-	const symbols = new Map<Node, number | undefined>();
 
-	const identity = (node: Identifier) => {
-		const parent = node.parent;
+	const symbols = symbolsFor(checker);
 
-		if (is.isShorthandPropertyAssignment(parent)) {
-			return checker.getShorthandAssignmentValueSymbol(parent)?.id;
-		}
-
-		if (!symbols.has(node)) {
-			const batch = identifiers.get(node.text) ?? [node];
-			const resolved = checker.getSymbolAtLocation(batch);
-			batch.forEach((item, index) => {
-				symbols.set(item, resolved[index]?.id);
-			});
-		}
-
-		return symbols.get(node);
-	};
+	if (!isGenerated) {
+		symbols.resolve(
+			nodes.filter(
+				(node) => is.isIdentifier(node) && !is.isPartOfTypeNode(node),
+			),
+		);
+	}
 
 	const uses = (name: Identifier) => {
-		const id = identity(name);
+		const id = symbols.binding(name)?.id;
 
 		return (identifiers.get(name.text) ?? []).filter(
-			(item) => item !== name && id !== undefined && identity(item) === id,
+			(item) =>
+				item !== name && id !== undefined && symbols.binding(item)?.id === id,
 		);
 	};
 

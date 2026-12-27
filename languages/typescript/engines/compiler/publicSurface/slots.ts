@@ -5,6 +5,7 @@ import type { Slot } from "../../../../../tooling/policies/inventory";
 import type { FileIndex } from "../references/indexFile";
 import { location } from "../references/location";
 import { original } from "../references/original";
+import { symbolsFor } from "../types/symbolsFor";
 
 const slot = (node: Node) => {
 	const parent = node.parent;
@@ -71,6 +72,7 @@ export const slots = (
 ) => {
 	const output: Slot[] = [];
 	const { checker } = index;
+	const symbols = symbolsFor(checker);
 
 	for (const node of index.nodes) {
 		if (!is.isIdentifier(node)) {
@@ -83,9 +85,7 @@ export const slots = (
 			continue;
 		}
 
-		const ref = is.isShorthandPropertyAssignment(node.parent)
-			? checker.getShorthandAssignmentValueSymbol(node.parent)
-			: checker.getSymbolAtLocation(node);
+		const ref = symbols.binding(node);
 		const symbol = original(checker, ref);
 		const decl = symbol?.valueDeclaration?.resolve();
 

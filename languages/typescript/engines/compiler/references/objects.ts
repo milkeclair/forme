@@ -1,5 +1,7 @@
 import type { Node } from "typescript/ast";
 import * as is from "typescript/ast/is";
+import { moduleExports } from "../types/moduleExports";
+import { symbolsFor } from "../types/symbolsFor";
 import type { FileIndex } from "./indexFile";
 import { unwrap } from "./unwrap";
 
@@ -19,8 +21,8 @@ const literal = ({
 	seen.add(node);
 
 	if (is.isIdentifier(node)) {
-		const declaration = index.checker
-			.getSymbolAtLocation(node)
+		const declaration = symbolsFor(index.checker)
+			.at(node)
 			?.valueDeclaration?.resolve();
 
 		if (
@@ -43,8 +45,7 @@ const literal = ({
 
 export const objects = (index: FileIndex) => {
 	const { checker, source } = index;
-	const module = checker.getSymbolOfSourceFile(source.fileName);
-	const exports = module ? checker.getExportsOfModule(module) : [];
+	const exports = moduleExports(checker)(source);
 
 	return exports.flatMap((symbol) => {
 		const declaration = (

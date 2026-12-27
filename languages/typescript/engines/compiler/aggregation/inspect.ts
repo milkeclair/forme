@@ -1,11 +1,12 @@
 import type { CallExpression, Node } from "typescript/ast";
 import * as is from "typescript/ast/is";
-import type { Checker, Type } from "typescript/sync";
+import type { Checker } from "typescript/sync";
 import type { Aggregation } from "../../../../../tooling/policies/inventory";
 import type { FileIndex } from "../references/indexFile";
 import { location } from "../references/location";
 import { unwrap } from "../references/unwrap";
 import { constructed } from "./construction";
+import { elementRules } from "./elementRules";
 import { elements } from "./elements";
 import { local } from "./locals";
 import { methodCall } from "./methods";
@@ -17,27 +18,6 @@ import { source } from "./producer";
 import { unresolved } from "./unresolved";
 
 type Context = Pick<FileIndex, "checker" | "uses">;
-
-const excluded = (type: Type, checker: Checker): boolean => {
-	if (type.isUnionType()) {
-		return type.getTypes().every((part) => excluded(part, checker));
-	}
-
-	if (type === checker.getAnyType() || type === checker.getNeverType()) {
-		return false;
-	}
-
-	return (
-		type.isTupleType() ||
-		checker.isArrayType(type) ||
-		[
-			checker.getStringType(),
-			checker.getNumberType(),
-			checker.getBooleanType(),
-			checker.getBigIntType(),
-		].some((base) => checker.isTypeAssignableTo(type, base))
-	);
-};
 
 const callPaths = (
 	node: CallExpression,
@@ -147,7 +127,7 @@ const returned = (node: Node) => {
 		return node.expression;
 	}
 
-	if (is.isArrowFunction(node)) {
+	if (is.isArrowFunction(node) && !is.isBlock(node.body)) {
 		return node.body;
 	}
 };
@@ -158,27 +138,32 @@ export const aggregations = (
 	const results: Aggregation[] = [];
 	const { checker } = index;
 
-	for (const node of index.nodes) {
-		const expression = returned(node);
+	const expressions = index.nodes
+		.map(returned)
+		.filter((node) => node !== undefined);
 
-		if (!expression || is.isBlock(expression)) {
-			continue;
-		}
+	if (!expressions.length) {
+		return results;
+	}
 
-		const type = checker.getTypeAtLocation(expression);
+	const types = checker.getTypeAtLocation(expressions);
+
+	for (const [offset, expression] of expressions.entries()) {
+		const type = types[offset];
 
 		if (!checker.isArrayType(type)) {
 			continue;
 		}
 
+		const { anyType, excluded } = elementRules(checker);
 		const inferred = type.getNumberIndexType();
 		const element =
-			inferred === checker.getAnyType()
+			inferred === anyType
 				? checker.getContextualType(expression)?.getNumberIndexType()
 				: inferred;
 		const file = location(expression);
 
-		if (element && excluded(element, checker)) {
+		if (element && excluded(element)) {
 			results.push({
 				location: file,
 				paths: [],

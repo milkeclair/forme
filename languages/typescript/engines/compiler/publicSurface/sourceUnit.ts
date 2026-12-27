@@ -8,6 +8,7 @@ import type {
 import type { FileIndex } from "../references/indexFile";
 import { location } from "../references/location";
 import { original } from "../references/original";
+import { moduleExports } from "../types/moduleExports";
 import { flow } from "./flow";
 import { routines } from "./routines";
 
@@ -101,8 +102,7 @@ export const sourceUnit = (
 	{ calls, ...settings }: { calls: Calls; path: string; root: boolean },
 ) => {
 	const { source, checker } = index;
-	const module = checker.getSymbolOfSourceFile(source.fileName);
-	const symbols = module ? checker.getExportsOfModule(module) : [];
+	const symbols = moduleExports(checker)(source);
 	const outputs = symbols.flatMap((symbol) => {
 		const value = valueName(original(checker, symbol));
 
