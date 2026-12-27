@@ -55,13 +55,22 @@ end TestFlow
 
 namespace TestPath
 
-structure Guard where
+structure Operand where
+  property : Option String
   slot : Nat
+  domain : String
+  deriving FromJson
+
+structure Guard where
+  operand : Operand
   op : String
   value : String
   truth : Bool
-  domain : String
-  deriving FromJson
+
+instance : FromJson Guard where
+  fromJson? input := do
+    return ⟨← fromJson? input, ← input.getObjValAs? String "op",
+      ← input.getObjValAs? String "value", ← input.getObjValAs? Bool "truth"⟩
 
 structure Branch where
   owner : String

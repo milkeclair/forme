@@ -98,6 +98,7 @@ interface PackageUse {
 }
 
 export interface PathGuard {
+	property?: string;
 	slot: number;
 	op: string;
 	value: string;
