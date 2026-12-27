@@ -2,6 +2,7 @@ import { relative } from "node:path";
 import type { Program } from "typescript/sync";
 import { generated } from "../../../../../tooling/policies/generated";
 import { type FileIndex, indexFile } from "../references/indexFile";
+import { moduleExports } from "../types/moduleExports";
 import { imports } from "./imports";
 
 interface Edge {
@@ -31,23 +32,19 @@ const inspect = (
 
 	const isGenerated = generated(file, outputs);
 	const checker = program.getProject().checker;
-	const symbol = checker.getSymbolOfSourceFile(file);
-	const exported = symbol
-		? checker
-				.getExportsOfModule(symbol)
-				.filter(
-					(item) =>
-						!isGenerated ||
-						(!!item.valueDeclaration &&
-							checker.getTypeOfSymbol(item).getCallSignatures().length > 0),
-				)
-				.map((item) => item.name)
-		: [];
+	const exported = moduleExports(checker)(source)
+		.filter(
+			(item) =>
+				!isGenerated ||
+				(!!item.valueDeclaration &&
+					checker.getTypeOfSymbol(item).getCallSignatures().length > 0),
+		)
+		.map((item) => item.name);
 
 	const edges: Edge[] = [];
 	const packages = new Set<string>();
 
-	const index = indexFile(source, { checker, outputs });
+	const index = indexFile(source, { checker, outputs, isGenerated });
 
 	for (const link of imports(index)) {
 		const resolved = program.getResolvedModuleFromModuleSpecifier(

@@ -3,9 +3,10 @@ import type { Block, Node, Statement } from "typescript/ast";
 import * as is from "typescript/ast/is";
 import type { Checker } from "typescript/sync";
 import { original } from "../../references/original";
+import { symbolsFor } from "../../types/symbolsFor";
 
 const declaration = (node: Node, checker: Checker): Node | undefined => {
-	const symbol = checker.getSymbolAtLocation(node);
+	const symbol = symbolsFor(checker).at(node);
 	const value = symbol?.valueDeclaration?.resolve();
 
 	if (value && is.isBindingElement(value)) {
@@ -38,7 +39,7 @@ const binding = (
 };
 
 const callSite = (node: Node, checker: Checker) => {
-	const symbol = original(checker, checker.getSymbolAtLocation(node));
+	const symbol = original(checker, symbolsFor(checker).at(node));
 	const path = symbol?.valueDeclaration?.path;
 
 	if (

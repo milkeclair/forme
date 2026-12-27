@@ -5,6 +5,7 @@ import type { Graph } from "../../engines/compiler/graph/inspect";
 import { authored } from "../../engines/compiler/references/authored";
 import type { FileIndex } from "../../engines/compiler/references/indexFile";
 import { location } from "../../engines/compiler/references/location";
+import { symbolsFor } from "../../engines/compiler/types/symbolsFor";
 
 const factory = (index: FileIndex, node: Node): boolean => {
 	if (
@@ -31,9 +32,7 @@ const factory = (index: FileIndex, node: Node): boolean => {
 };
 
 const alias = (index: FileIndex, node: Node): boolean => {
-	const decl = index.checker
-		.getSymbolAtLocation(node)
-		?.declarations[0]?.resolve();
+	const decl = symbolsFor(index.checker).at(node)?.declarations[0]?.resolve();
 
 	if (
 		decl &&
@@ -69,7 +68,7 @@ const alias = (index: FileIndex, node: Node): boolean => {
 };
 
 const react = ({ checker }: Pick<FileIndex, "checker">, node: Node) => {
-	const decl = checker.getSymbolAtLocation(node)?.declarations[0]?.resolve();
+	const decl = symbolsFor(checker).at(node)?.declarations[0]?.resolve();
 
 	return !!decl && fromReact(decl);
 };
