@@ -1,4 +1,5 @@
 import registry.verified
+import rules.tests.coverage
 import rules.proofs
 import rules.unused.script
 import facts.subject
@@ -44,6 +45,7 @@ private def message (subject : Option Subject) (fallback : String) : String :=
   | some (.observed (.proofUses name dependencies)) =>
     let invalid := dependencies.filter (!ProofStyle.trusted.contains ·)
     name ++ " は" ++ fallback ++ " " ++ String.intercalate "、" invalid
+  | some (.testPaths paths) => TestPath.describe paths
   | some (.script usage) => Script.message usage fallback
   | some (.observed (.methods item)) => fallback ++ " " ++ String.intercalate ", " item.names.toList
   | some (.observed (.renamed name _)) => name ++ " " ++ fallback

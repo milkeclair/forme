@@ -8,11 +8,16 @@ export interface Outcome {
 	reason?: string;
 }
 
+export type PathOutcome = Omit<Outcome, "location"> & {
+	id: number;
+	condition: string;
+};
+
 const measured = (rule: string, sample: { unit: string; total: number }) => {
 	return { rule, ...sample, checked: sample.total, unknown: [] };
 };
 
-const returns = (outcomes: Outcome[]) => {
+const summarize = (outcomes: Outcome[]) => {
 	const unknown = outcomes
 		.filter((item) => item.status === "unknown")
 		.map(({ location, reason }) => ({ location, reason }));
@@ -85,6 +90,26 @@ const fileCoverage = (total: number, items: OrganizationIssue[]) =>
 		};
 	});
 
+const pathCoverage = (paths: PathOutcome[], facts: Fact[]) => {
+	if (!paths.length) {
+		return [];
+	}
+
+	const outcomes = paths.map(({ id, ...item }) => ({
+		...item,
+		location: facts[id].file,
+	}));
+
+	return [
+		{
+			rule: "tests/pathCoverage",
+			unit: "condition",
+			total: outcomes.length,
+			...summarize(outcomes),
+		},
+	];
+};
+
 // 件数は各解析器が共通判定に渡した入力の単位で示す。
 export const coverage = (
 	{ inventory, files }: Pick<Surface, "inventory" | "files">,
@@ -92,7 +117,13 @@ export const coverage = (
 		outcomes,
 		facts,
 		uncertain,
-	}: { outcomes: Outcome[]; facts: Fact[]; uncertain: OrganizationIssue[] },
+		paths,
+	}: {
+		outcomes: Outcome[];
+		facts: Fact[];
+		uncertain: OrganizationIssue[];
+		paths: PathOutcome[];
+	},
 ) => {
 	if (!inventory) {
 		return [];
@@ -113,7 +144,7 @@ export const coverage = (
 			rule: "functions/mixedAggregation",
 			unit: "return",
 			total: outcomes.length,
-			...returns(outcomes),
+			...summarize(outcomes),
 		},
 		{
 			rule: "spacing/testPhases",
@@ -125,6 +156,7 @@ export const coverage = (
 			unit: "boundary",
 			...boundaries(facts, "cases"),
 		},
+		...pathCoverage(paths, facts),
 		...(inventory.scope.calls
 			? fileCoverage(inventory.files.length, uncertain)
 			: []),

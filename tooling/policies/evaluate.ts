@@ -1,12 +1,20 @@
 import { invoke } from "../runtime/invoke";
-import { coverage, type OrganizationIssue, type Outcome } from "./coverage";
+import {
+	coverage,
+	type OrganizationIssue,
+	type Outcome,
+	type PathOutcome,
+} from "./coverage";
 import { type Boundary, type Decision, explain } from "./explain";
 import { generated } from "./generated";
 import type { Fact, TestGap } from "./subject";
 import { encodeReview, type Review } from "./surface";
 
 interface Analysis {
-	gaps: (Omit<TestGap, "kind"> & { id: number })[];
+	tests: {
+		paths: PathOutcome[];
+		gaps: (Omit<TestGap, "kind"> & { id: number })[];
+	};
 	outcomes: Outcome[];
 	organization: OrganizationIssue[];
 	diagnostics: Result[];
@@ -40,12 +48,7 @@ export interface ReviewReport {
 
 const summary = (
 	review: Review,
-	result: {
-		items: Boundary[];
-		outcomes: Outcome[];
-		facts: Fact[];
-		uncertain: Analysis["organization"];
-	},
+	result: Parameters<typeof coverage>[1] & { items: Boundary[] },
 ): ReviewReport => {
 	return {
 		items: result.items,
@@ -118,7 +121,7 @@ const finding = (fact: Fact, { rule, message, edit }: Result) => {
 	return { file, edit, rule, message: `${label}${message}` };
 };
 
-const resolveGaps = (facts: Fact[], gaps: Analysis["gaps"]) => {
+const resolveGaps = (facts: Fact[], gaps: Analysis["tests"]["gaps"]) => {
 	const resolved = [...facts];
 
 	for (const { id, ...gap } of gaps) {
@@ -142,8 +145,8 @@ export const evaluate = (
 	const output = invoke(JSON.stringify(input));
 	const response: Analysis = JSON.parse(output);
 
-	const { gaps, diagnostics, organization, decisions } = response;
-	const resolved = resolveGaps(facts, gaps);
+	const { tests, diagnostics, organization, decisions } = response;
+	const resolved = resolveGaps(facts, tests.gaps);
 	const results = diagnostics.filter((issue) => issue.id < facts.length);
 
 	const analysis = review
@@ -162,6 +165,7 @@ export const evaluate = (
 		record?.(
 			summary(review, {
 				items: analysis.boundaries,
+				paths: tests.paths,
 				outcomes: response.outcomes,
 				facts: resolved,
 				uncertain,
