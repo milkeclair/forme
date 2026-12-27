@@ -1,8 +1,8 @@
-import { spawnSync } from "node:child_process";
 import type { ReviewReport } from "../../../tooling/policies/evaluate";
 import { evaluate } from "../../../tooling/policies/evaluate";
 import type { Fact } from "../../../tooling/policies/subject";
 import type { Review, Surface } from "../../../tooling/policies/surface";
+import { capture } from "../../../tooling/runtime/capture";
 import type { load } from "../config/load";
 import { invoke } from "./invoke";
 
@@ -12,17 +12,12 @@ interface Analysis {
 }
 
 const tidy = (cwd: string): Fact => {
-	const result = spawnSync("go", ["mod", "tidy", "-diff"], {
+	const result = capture(["go", "mod", "tidy", "-diff"], {
 		cwd,
-		encoding: "utf8",
 	});
 
-	if (
-		result.error ||
-		result.status === null ||
-		(result.status !== 0 && !result.stdout)
-	) {
-		throw result.error ?? Error(result.stderr);
+	if (result.status !== 0 && !result.stdout) {
+		throw Error(result.stderr);
 	}
 
 	return {

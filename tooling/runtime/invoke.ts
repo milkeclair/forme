@@ -1,32 +1,12 @@
-import { execFileSync } from "node:child_process";
-import { closeSync, openSync, unlinkSync } from "node:fs";
+import { capture } from "./capture";
 import { executable } from "./executable";
-import { temporary } from "./temporary";
-
-const maxBuffer = 67_108_864;
 
 export const invoke = (input: string) => {
-	const binary = executable("policies");
-	const args = ["--explain"];
+	const result = capture([executable("policies"), "--explain"], { input });
 
-	if (process.platform !== "darwin") {
-		return execFileSync(binary, args, { input, encoding: "utf8", maxBuffer });
+	if (result.status !== 0) {
+		throw Error(result.stderr.trim() || "規約の判定に失敗しました。");
 	}
 
-	// macOS では大きな入力を同期パイプで渡すと送受信が互いに待つ場合がある。
-	return temporary({ file: "review.json", content: input }, (path) => {
-		const fd = openSync(path, "r");
-
-		try {
-			unlinkSync(path);
-
-			return execFileSync(binary, args, {
-				stdio: [fd, "pipe", "pipe"],
-				encoding: "utf8",
-				maxBuffer,
-			});
-		} finally {
-			closeSync(fd);
-		}
-	});
+	return result.stdout;
 };

@@ -1,11 +1,9 @@
-import { execFileSync, spawnSync } from "node:child_process";
 import { relative } from "node:path";
 import { record } from "../../../tooling/config/record";
+import { capture } from "../../../tooling/runtime/capture";
 import { executable } from "../../../tooling/runtime/executable";
 import { configure } from "./configure";
 import { invoke } from "./invoke";
-
-const maxBuffer = 134_217_728;
 
 const diagnostic = (issue: unknown) => {
 	if (!record(issue) || !record(issue.Pos)) {
@@ -87,40 +85,54 @@ const run = (
 		.join(" ");
 	const options = {
 		cwd,
-		maxBuffer,
 		env: { ...process.env, GOFLAGS: flags },
 	};
 	const args = ["-c", config, "./..."];
 
 	if (mode === "fix") {
-		const result = spawnSync(tool, ["run", "--fix", ...args], options);
+		const result = capture([tool, "run", "--fix", ...args], options);
 
 		if (result.status !== 0 && result.status !== 1) {
-			throw result.error ?? Error(result.stderr.toString());
+			throw Error(result.stderr);
 		}
 
-		execFileSync(tool, ["fmt", ...args], options);
+		const format = capture([tool, "fmt", ...args], options);
+
+		if (format.status !== 0) {
+			throw Error(format.stderr || "Go の整形に失敗しました。");
+		}
 
 		return [];
 	}
 
-	const output = [
-		"--output.json.path=stdout",
-		"--path-mode=abs",
-		"--show-stats=false",
-	];
-	const result = spawnSync(tool, ["run", ...output, ...args], {
-		...options,
-		encoding: "utf8",
-		stdio: ["ignore", "pipe", "inherit"],
-	});
+	const result = capture(
+		[
+			tool,
+			"run",
+			"--output.json.path=stdout",
+			"--path-mode=abs",
+			"--show-stats=false",
+			...args,
+		],
+		{
+			...options,
+			inheritError: true,
+		},
+	);
 
+	return parse(cwd, result);
+};
+
+const parse = (
+	cwd: string,
+	result: Pick<ReturnType<typeof capture>, "status" | "stdout">,
+) => {
 	if (result.status === 0) {
 		return [];
 	}
 
 	if (result.status !== 1) {
-		throw result.error ?? Error("golangci-lint が異常終了しました。");
+		throw Error("golangci-lint が異常終了しました。");
 	}
 
 	const issues: unknown = JSON.parse(result.stdout).Issues;
