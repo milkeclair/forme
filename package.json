@@ -31,8 +31,8 @@
 		"bundle": "bun release/build/biome.ts && bun release/build/inspect.ts && dist/policies --catalog > dist/catalog.json && bun build cli/bin/main.ts --target=node --outfile=dist/forme.js"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.11",
-		"@biomejs/runtime": "2.6.11",
+		"@biomejs/biome": "2.6.12",
+		"@biomejs/runtime": "2.6.12",
 		"@types/bun": "1.5.0",
 		"typescript": "7.1.2"
 	},
