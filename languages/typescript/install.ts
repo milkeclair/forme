@@ -50,7 +50,14 @@ const installTools = (tools: string[], isUpdate: boolean) => {
 		command.push("--prefer-offline");
 	}
 
-	const specs = tools.map((name) => `${name}@latest`);
+	// npm は明示したタグを依存ツリーの構築前にも解決する。
+	const initial =
+		tool === "npm" &&
+		!isUpdate &&
+		!existsSync("package-lock.json") &&
+		!existsSync("npm-shrinkwrap.json") &&
+		!existsSync("node_modules");
+	const specs = initial ? tools : tools.map((name) => `${name}@latest`);
 
 	execFileSync(tool, [...command, "-D", ...specs], { stdio: "inherit" });
 };
