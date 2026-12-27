@@ -60,3 +60,20 @@ test("同じ構造を持つ2つのPropsは共通化を優先する", () => {
 	expect(logs).toContain("types/duplicateShape");
 	expect(logs).not.toContain("react/inlineProps");
 });
+
+test("同じファイルの同名関数と別名で読み込んだ Context を区別する", () => {
+	const { logs } = project({
+		"jsx.d.ts": declarations,
+		"main.ts": `
+ import { createContext as make } from "react";
+ const operations = { make };
+ function local(make: (value: number) => number) {
+   return make(2);
+ }
+ make(1);
+ local(value => value);
+ `,
+	});
+
+	expect(logs.match(/react\/noContext/g)).toHaveLength(1);
+});
