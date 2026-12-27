@@ -172,3 +172,21 @@ test("同じ引数の別プロパティで覆われる境界値を区別する",
 	expect(logs).toContain("age == 18");
 	expect(logs).not.toContain("age > 18");
 });
+
+test("入れ子のオブジェクトが null のテスト不足を隠さない", () => {
+	const { logs } = project(
+		{
+			"test.d.ts": declarations,
+			"main.ts": "export const present=(value:unknown)=>value!==null;",
+			"config.test.ts": `
+   import {test,expect} from "bun:test";
+   import {present} from "./main";
+   test("object",()=>expect(present({nested:{}})).toBe(true));
+  `,
+		},
+		{ publicEntries: ["main.ts"] },
+	);
+
+	expect(logs).toContain("tests/pathCoverage");
+	expect(logs).toContain("!(引数1 != null)");
+});
