@@ -38,13 +38,18 @@ const dependencies = () => {
 	return Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
 };
 
-const installTools = (tools: string[]) => {
+const installTools = (tools: string[], isUpdate: boolean) => {
 	if (!tools.length) {
 		return;
 	}
 
 	const tool = manager();
 	const command = tool === "npm" ? ["install", "--prefix", "."] : ["add"];
+
+	if (!isUpdate && (tool === "npm" || tool === "pnpm")) {
+		command.push("--prefer-offline");
+	}
+
 	const specs = tools.map((name) => `${name}@latest`);
 
 	execFileSync(tool, [...command, "-D", ...specs], { stdio: "inherit" });
@@ -77,7 +82,10 @@ export const install = ({
 
 	const biome = selected.includes("biome") ? merge() : undefined;
 	const tools = [cli, ...selected.map((engine) => packages[engine])];
-	installTools(tools.filter((tool) => update || !installed.includes(tool)));
+	installTools(
+		tools.filter((tool) => update || !installed.includes(tool)),
+		update,
+	);
 
 	if (biome?.content) {
 		writeFileSync(biome.file, biome.content);
