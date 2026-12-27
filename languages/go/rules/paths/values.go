@@ -1,6 +1,7 @@
 package paths
 
 import (
+	"encoding/json"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -57,8 +58,7 @@ func (scan testScan) value(expr ast.Expr) sample {
 		return sample{text: literal}
 	}
 
-	symbol := scan.file.TypesInfo.Uses[facts.IdentifierOf(expr)]
-	if function, ok := symbol.(*types.Func); ok && function.Pkg() != nil {
+	if function, ok := scan.file.TypesInfo.Uses[facts.IdentifierOf(expr)].(*types.Func); ok && function.Pkg() != nil {
 		return sample{function: function.Origin()}
 	}
 
@@ -77,6 +77,8 @@ func (scan testScan) value(expr ast.Expr) sample {
 
 	case *ast.UnaryExpr:
 		if item.Op == token.AND {
+			scan.bind(item.X, sample{})
+
 			return sample{text: "nonNull"}
 		}
 
@@ -131,12 +133,6 @@ func (scan testScan) record(expr *ast.CompositeLit, shape *types.Struct) sample 
 	return sample{fields: fields}
 }
 
-func (scan testScan) bind(expr ast.Expr, value sample) {
-	if name, ok := expr.(*ast.Ident); ok {
-		scan.locals[scan.file.TypesInfo.ObjectOf(name)] = value
-	}
-}
-
 func (scan testScan) assign(stmt *ast.AssignStmt) {
 	for index, expr := range stmt.Rhs {
 		value := scan.value(expr)
@@ -175,4 +171,22 @@ func (scan testScan) negate(item *ast.UnaryExpr) sample {
 	}
 
 	return value
+}
+
+func (value sample) input() string {
+	if value.fields == nil || value.text != "" {
+		return value.encoded()
+	}
+
+	fields := make(map[string]string, len(value.fields))
+	for name, field := range value.fields {
+		fields[name] = field.encoded()
+	}
+
+	encoded, err := json.Marshal(fields)
+	if err != nil {
+		return unknown
+	}
+
+	return "object:" + string(encoded)
 }

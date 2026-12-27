@@ -14,6 +14,9 @@ func (scan testScan) walk(body []ast.Stmt) {
 		case *ast.RangeStmt:
 			scan.rangeRows(item)
 
+		case *ast.IncDecStmt:
+			scan.bind(item.X, sample{})
+
 		case *ast.AssignStmt:
 			scan.assign(item)
 
@@ -159,7 +162,7 @@ func (scan testScan) localCall(fn *routine, invoke invocation) sample {
 func (scan testScan) observe(fn *routine, invoke invocation) *facts.TestCall {
 	inputs := make([]string, len(invoke.args))
 	for index, arg := range invoke.args {
-		inputs[index] = arg.encoded()
+		inputs[index] = arg.input()
 		if fn.lengths[index] {
 			inputs[index] = arg.length()
 		}
@@ -174,4 +177,16 @@ func (scan testScan) observe(fn *routine, invoke invocation) *facts.TestCall {
 	scan.file.AddFact(scan.file.Location(invoke.call.Pos()), event)
 
 	return event
+}
+
+func (scan testScan) bind(expr ast.Expr, value sample) {
+	if field, ok := expr.(*ast.SelectorExpr); ok {
+		scan.bind(field.X, sample{})
+
+		return
+	}
+
+	if name, ok := expr.(*ast.Ident); ok {
+		scan.locals[scan.file.TypesInfo.ObjectOf(name)] = value
+	}
 }
