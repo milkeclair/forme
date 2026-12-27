@@ -24,6 +24,8 @@ forme add github typescript go
 | `go` | golangci-lint と Go 解析器 | `go/golangci-lint`、`go/analyzer` |
 | `lean` | Lean 標準リンターと独自規約 | `lean/lake` |
 
+型解析に必要な `typescript/sync` がない場合、初回の検査時に npm で TypeScript 7 を専用キャッシュに取得します。プロジェクトの TypeScript はそのまま使えます。
+
 ### forme update
 
 `forme update` で導入済みの項目を更新します。`forme update typescript` のように対象を絞れます。
