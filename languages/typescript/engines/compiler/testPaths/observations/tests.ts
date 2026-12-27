@@ -7,10 +7,10 @@ import type {
 } from "../../../../../../tooling/policies/subject";
 import type { Graph } from "../../graph/inspect";
 import { location } from "../../references/location";
-import { literal } from "../values/literal";
 import { resolve } from "../values/resolve";
 import { routine } from "../values/routine";
 import { forward } from "./forward";
+import { input } from "./input";
 import { rows } from "./rows";
 import { type Observation, visit } from "./visit";
 
@@ -23,21 +23,13 @@ const inputs = (observation: Observation, branches: TestBranch[]) => {
 			({ condition }) => condition.slot === slot && condition.domain === "uint",
 		);
 
-		if (
-			length &&
-			is.isArrayLiteralExpression(node) &&
-			!node.elements.some(is.isSpreadElement)
-		) {
-			return `n:${node.elements.length}`;
-		}
-
 		if (length && is.isStringLiteral(node)) {
 			return `n:${node.text.length}`;
 		}
 
 		if (is.isConditionalExpression(node)) {
 			const options = [node.whenTrue, node.whenFalse].map((value) =>
-				literal(resolve(value, scope)),
+				input(resolve(value, scope)),
 			);
 
 			if (!options.includes("?")) {
@@ -45,7 +37,7 @@ const inputs = (observation: Observation, branches: TestBranch[]) => {
 			}
 		}
 
-		return literal(node);
+		return input(node);
 	});
 };
 

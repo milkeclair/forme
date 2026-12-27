@@ -1,12 +1,14 @@
 import type { Node } from "typescript/ast";
 import * as is from "typescript/ast/is";
-import type { PathGuard } from "../../../../../../tooling/policies/subject";
+
 import { unwrap } from "../../references/unwrap";
 import { symbolsFor } from "../../types/symbolsFor";
 import { literal } from "../values/literal";
 import type { Routine } from "../values/routine";
 
-import { unknown } from "./unknown";
+import { arrayGuard } from "./arrayGuard";
+import { property } from "./property";
+import { type Guard, unknown } from "./unknown";
 
 const reverse = new Map([
 	["<", ">"],
@@ -17,9 +19,7 @@ const reverse = new Map([
 	["!=", "!="],
 ]);
 
-const parse = (
-	input: Node,
-): Pick<PathGuard, "op" | "value"> & { ref: Node } => {
+const parse = (input: Node): Pick<Guard, "op" | "value"> & { ref: Node } => {
 	const node = unwrap(input);
 
 	if (!is.isBinaryExpression(node)) {
@@ -44,10 +44,7 @@ const parse = (
 };
 
 const parameter = (ref: Node, task: Routine) => {
-	const variable =
-		is.isPropertyAccessExpression(ref) && ref.name.text === "length"
-			? ref.expression
-			: ref;
+	const variable = is.isPropertyAccessExpression(ref) ? ref.expression : ref;
 
 	if (!is.isIdentifier(variable)) {
 		return;
@@ -63,7 +60,17 @@ const parameter = (ref: Node, task: Routine) => {
 
 	const slot = task.fn.parameters.indexOf(decl);
 
-	return slot < 0 ? undefined : { slot, type: decl.type?.getText() };
+	if (slot < 0) {
+		return;
+	}
+
+	if (is.isPropertyAccessExpression(ref) && ref.name.text !== "length") {
+		const field = property(ref, task);
+
+		return field ? { slot, ...field } : undefined;
+	}
+
+	return { slot, type: decl.type?.getText(), property: undefined };
 };
 
 interface Comparison {
@@ -72,7 +79,7 @@ interface Comparison {
 	value: string;
 }
 
-const condition = (item: Comparison, task: Routine): PathGuard => {
+const condition = (item: Comparison, task: Routine): Guard => {
 	const { ref, op, value } = item;
 	const info = parameter(
 		is.isTypeOfExpression(ref) ? ref.expression : ref,
@@ -94,7 +101,7 @@ const condition = (item: Comparison, task: Routine): PathGuard => {
 				members?.includes(value.slice("s:".length)));
 
 		return variable
-			? { slot, op, value, truth: true, domain: "typeof" }
+			? { operand: { slot, domain: "typeof" }, op, value, truth: true }
 			: unknown;
 	}
 
@@ -103,23 +110,28 @@ const condition = (item: Comparison, task: Routine): PathGuard => {
 		ref.name.text === "length" &&
 		value.startsWith("n:")
 	) {
-		return { slot, op, value, truth: true, domain: "uint" };
+		return { operand: { slot, domain: "uint" }, op, value, truth: true };
 	}
 
 	if (["null", "undefined", "nullish"].includes(value)) {
-		return { slot, op, value, truth: true, domain: "nullish" };
+		return { operand: { slot, domain: "nullish" }, op, value, truth: true };
 	}
 
 	const domain = type === "boolean" ? "bool" : type;
 
 	if (domain === "number" || domain === "bool" || domain === "string") {
-		return { slot, op, value, truth: true, domain };
+		return {
+			operand: { slot, domain, property: info.property },
+			op,
+			value,
+			truth: true,
+		};
 	}
 
 	return unknown;
 };
 
-export const guard = (input: Node | Comparison, task: Routine): PathGuard => {
+export const guard = (input: Node | Comparison, task: Routine): Guard => {
 	if ("ref" in input) {
 		return condition(input, task);
 	}
@@ -132,11 +144,15 @@ export const guard = (input: Node | Comparison, task: Routine): PathGuard => {
 		return { ...child, truth: !child.truth };
 	}
 
+	if (is.isCallExpression(node)) {
+		return arrayGuard(node, task);
+	}
+
 	const item = parse(node);
 	const result = condition(item, task);
 
 	if (!is.isBinaryExpression(node)) {
-		return result.domain === "bool" ? result : unknown;
+		return result.operand.domain === "bool" ? result : unknown;
 	}
 
 	if (

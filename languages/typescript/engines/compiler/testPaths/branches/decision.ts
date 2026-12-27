@@ -9,19 +9,19 @@ import { unwrap } from "../../references/unwrap";
 import type { Routine } from "../values/routine";
 import { guard } from "./guard";
 import { outcome } from "./outcome";
-import { unknown } from "./unknown";
+import { type Guard, unknown } from "./unknown";
 
 interface Result {
-	guards: PathGuard[];
+	guards: Guard[];
 	effect: string;
-	requires?: PathGuard[];
+	requires?: Guard[];
 }
 
 // 左辺の判定を変えても最終結果が変わらない場合、そのテストでは左辺を検証できない。
 const sensitive = (
 	input: Node,
 	context: { task: Routine; token: string },
-): PathGuard[] => {
+): Guard[] => {
 	const node = unwrap(input);
 
 	if (
@@ -39,15 +39,33 @@ const sensitive = (
 	return [context.token === "&&" ? item : { ...item, truth: !item.truth }];
 };
 
+const flatten = (guards: Guard[]) => {
+	const result: PathGuard[] = [];
+
+	for (const { operand, ...rest } of guards) {
+		result.push({ ...operand, ...rest });
+	}
+
+	return result;
+};
+
 export const decision = (task: Routine, facts: Fact[]) => {
-	const emit = (node: Node, path: Result & { condition: PathGuard }) => {
+	const emit = (node: Node, path: Result & { condition: Guard }) => {
+		const { operand, ...test } = path.condition;
 		facts.push({
 			file: location(node),
-			subject: { kind: "testBranch", owner: task.owner, ...path },
+			subject: {
+				kind: "testBranch",
+				owner: task.owner,
+				effect: path.effect,
+				guards: flatten(path.guards),
+				requires: path.requires && flatten(path.requires),
+				condition: { ...operand, ...test },
+			},
 		});
 	};
 
-	const split = (input: Node, path: Result): PathGuard => {
+	const split = (input: Node, path: Result): Guard => {
 		const node = unwrap(input);
 
 		if (is.isBinaryExpression(node)) {

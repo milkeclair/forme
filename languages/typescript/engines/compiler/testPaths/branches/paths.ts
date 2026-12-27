@@ -1,21 +1,19 @@
 import type { Node, Statement, SwitchStatement } from "typescript/ast";
 import * as is from "typescript/ast/is";
-import type {
-	Fact,
-	PathGuard,
-} from "../../../../../../tooling/policies/subject";
+import type { Fact } from "../../../../../../tooling/policies/subject";
 import { unwrap } from "../../references/unwrap";
 import { literal } from "../values/literal";
 import type { Routine } from "../values/routine";
 import { decision } from "./decision";
+import type { Guard } from "./unknown";
 
 type Decision = ReturnType<typeof decision>;
 interface Path {
 	branch: Decision;
-	guards: PathGuard[];
+	guards: Guard[];
 }
 
-const opposite = (condition: PathGuard) => ({
+const opposite = (condition: Guard) => ({
 	...condition,
 	truth: !condition.truth,
 });
@@ -42,6 +40,14 @@ const expression = (input: Node, { branch, guards }: Path) => {
 		);
 
 		return;
+	}
+
+	if (
+		is.isCallExpression(node) &&
+		is.isPropertyAccessExpression(node.expression) &&
+		node.expression.name.text === "isArray"
+	) {
+		branch.split(node, { guards, effect: JSON.stringify(["true", "false"]) });
 	}
 
 	if (!is.isBinaryExpression(node)) {
