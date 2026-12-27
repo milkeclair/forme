@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import type { Finding } from "../../../../tooling/diagnostics/report";
+import { capture } from "../../../../tooling/runtime/capture";
 
 import { configure } from "./configure";
 
@@ -46,17 +46,9 @@ export const biome = (options: { write: boolean }, outputs: string[]) => {
 		args.push("--write");
 	}
 
-	const maxBuffer = 16_777_216;
 	const result = configure(outputs, (extra) =>
-		spawnSync(process.execPath, [executable, ...args, ...extra], {
-			encoding: "utf8",
-			maxBuffer,
-		}),
+		capture([process.execPath, executable, ...args, ...extra]),
 	);
-
-	if (result.error) {
-		throw result.error;
-	}
 
 	if (!result.stdout.trim()) {
 		throw Error(result.stderr || "Biome を実行できません。");

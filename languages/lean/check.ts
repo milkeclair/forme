@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { levels } from "../../tooling/config/levels";
@@ -10,6 +9,7 @@ import { separations } from "../../tooling/config/separations";
 import type { Finding, Reporter } from "../../tooling/diagnostics/report";
 import { catalog } from "../../tooling/policies/catalog";
 import type { ReviewReport } from "../../tooling/policies/evaluate";
+import { capture } from "../../tooling/runtime/capture";
 import { analyze } from "./analyze";
 import { findings } from "./findings";
 import { inspect as custom } from "./inspect";
@@ -45,8 +45,6 @@ const modules = (path: string, parents: string[] = []): string[] => {
 			: [];
 	});
 };
-
-const maxBuffer = 16_777_216;
 
 const sources = (project: string) => {
 	if (!packageRoot(project)) {
@@ -89,15 +87,9 @@ const inspect = (project: string, name: string) => {
 		"--linters=.all,-.missingDocs",
 		name,
 	];
-	const result = spawnSync("lake", args, {
+	const result = capture(["lake", ...args], {
 		cwd: project,
-		encoding: "utf8",
-		maxBuffer,
 	});
-
-	if (result.error) {
-		throw result.error;
-	}
 
 	if (result.status === 0) {
 		return [];

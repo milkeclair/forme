@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import type { Aggregation, Slot } from "../../tooling/policies/inventory";
 import type { Fact } from "../../tooling/policies/subject";
+import { capture } from "../../tooling/runtime/capture";
 
 interface Binding {
 	name: string;
@@ -31,19 +31,11 @@ export interface FileReport {
 	};
 }
 
-const maxBuffer = 67_108_864;
-
 export const analyze = (project: string, names: string[]): FileReport[] => {
 	const script = join(import.meta.dirname, "inspect.lean");
-	const result = spawnSync("lake", ["env", "lean", "--run", script, ...names], {
+	const result = capture(["lake", "env", "lean", "--run", script, ...names], {
 		cwd: project,
-		encoding: "utf8",
-		maxBuffer,
 	});
-
-	if (result.error) {
-		throw result.error;
-	}
 
 	if (result.status !== 0) {
 		throw Error(
