@@ -73,3 +73,71 @@ test(
 	},
 	timeout,
 );
+
+const unformatted = "export const value=1;";
+
+const ignoredProject = () => {
+	const cwd = mkdtempSync(join(root, "ignore-"));
+	const config = join(cwd, "biome.jsonc");
+	const ignored = join(cwd, "artifacts/example.ts");
+	const generated = join(cwd, "generated.ts");
+	const source = join(cwd, "main.ts");
+	mkdirSync(join(cwd, "artifacts"));
+	symlinkSync(resolve("node_modules"), join(cwd, "node_modules"), "dir");
+	writeFileSync(join(cwd, ".gitignore"), "artifacts/\n");
+	writeFileSync(
+		join(cwd, "forme.json"),
+		JSON.stringify({
+			typescript: { engines: ["biome"], generated: ["generated.ts"] },
+		}),
+	);
+	writeFileSync(
+		config,
+		'{\n // "vcs": false\n "files":{"includes":["**/*.ts"]},\n}',
+	);
+
+	for (const path of [source, ignored, generated]) {
+		writeFileSync(path, unformatted);
+	}
+
+	return { cwd, config, ignored, generated, source };
+};
+
+test(
+	"Git除外と生成物の両方を保持する",
+	() => {
+		const { cwd, ignored, generated, source } = ignoredProject();
+
+		const first = check(cwd);
+
+		expect(first.exitCode, first.stderr.toString()).toBe(0);
+		expect(readFileSync(source, "utf8")).not.toBe(unformatted);
+		expect(readFileSync(ignored, "utf8")).toBe(unformatted);
+		expect(readFileSync(generated, "utf8")).toBe(unformatted);
+	},
+	timeout,
+);
+
+test(
+	"継承したBiomeのVCS設定を優先する",
+	() => {
+		const { cwd, config, ignored, generated } = ignoredProject();
+		writeFileSync(
+			join(cwd, "base.json"),
+			JSON.stringify({
+				vcs: { enabled: true, clientKind: "git", useIgnoreFile: false },
+			}),
+		);
+		writeFileSync(
+			config,
+			'{"extends":["./base.json"],"files":{"includes":["**/*.ts"]}}',
+		);
+
+		const second = check(cwd);
+
+		expect(second.exitCode, second.stderr.toString()).toBe(0);
+		expect(readFileSync(ignored, "utf8")).not.toBe(unformatted);
+		expect(readFileSync(generated, "utf8")).toBe(unformatted);
+	},
+	timeout,
+);
