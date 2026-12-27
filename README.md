@@ -34,6 +34,8 @@ forme add github typescript go
 
 ### forme check
 
+Biome は既定で `.gitignore` を尊重します。Biome 設定に `vcs` がある場合は、継承元を含めてその設定を優先します。
+
 | コマンド | 動作 |
 | --- | --- |
 | `forme check` | 選択済みのエンジンで検査 |
