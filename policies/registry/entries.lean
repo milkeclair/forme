@@ -1,5 +1,6 @@
 import registry.verified
 import proofs.basic
+import proofs.paths
 import proofs.modules
 import proofs.sequence
 import proofs.spacing
@@ -52,7 +53,7 @@ private def references : List Verified := [
 
 private def types : List Verified := [verified Proof.contained, verified Proof.props]
 
-private def shared := [verified Proof.inlineShape, verified Proof.booleanName]
+private def shared := [verified Proof.paths, verified Proof.inlineShape, verified Proof.booleanName]
 
 def go := goOnly ++ shared ++ [verified Proof.branches]
 
@@ -61,7 +62,7 @@ def lean := leanOnly ++ [
 ]
 
 def typescript := types ++ [
-  verified Proof.matching, verified Proof.deprecated, verified Proof.suppression,
+  verified Proof.paths, verified Proof.matching, verified Proof.deprecated, verified Proof.suppression,
   verified Proof.results, verified Proof.branches
 ] ++ references ++ script
 
