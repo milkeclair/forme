@@ -46,3 +46,37 @@ func (file Source) Span(before, after ast.Node) Span {
 
 	return Span{Previous: previous.Line, Line: current.Line, Whitespace: strings.TrimSpace(gap) == ""}
 }
+
+type Guard struct {
+	Slot   int    `json:"slot"`
+	Op     string `json:"op"`
+	Value  string `json:"value"`
+	Truth  bool   `json:"truth"`
+	Domain string `json:"domain"`
+}
+
+type TestBranch struct {
+	Origin
+	Owner     string  `json:"owner"`
+	Condition Guard   `json:"condition"`
+	Guards    []Guard `json:"guards"`
+	Effect    string  `json:"effect"`
+	Requires  []Guard `json:"requires,omitempty"`
+}
+
+func (TestBranch) kind() string { return "testBranch" }
+
+type Assertion struct {
+	Check    string `json:"check"`
+	Expected string `json:"expected"`
+}
+
+type TestCall struct {
+	Origin
+	Target string   `json:"target"`
+	Inputs []string `json:"inputs"`
+	Assertion
+	Guards []Guard `json:"guards"`
+}
+
+func (TestCall) kind() string { return "testCall" }

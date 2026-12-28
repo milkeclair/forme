@@ -6,6 +6,7 @@ import (
 	"github.com/milkeclair/forme/languages/go/rules/aggregation"
 	"github.com/milkeclair/forme/languages/go/rules/declarations"
 	"github.com/milkeclair/forme/languages/go/rules/dependencies"
+	"github.com/milkeclair/forme/languages/go/rules/paths"
 	"github.com/milkeclair/forme/languages/go/rules/testflow"
 	"github.com/milkeclair/forme/languages/go/rules/usage"
 )
@@ -35,6 +36,7 @@ func Analyze(project facts.Project, settings config.Settings) (facts.Surface, er
 	declarations.CheckDeprecatedUses(project.Files)
 	declarations.InspectFiles(project.Files)
 	testflow.Collect(project.Files, scope)
+	paths.Collect(project.Files, scope)
 
 	return surface, nil
 }
