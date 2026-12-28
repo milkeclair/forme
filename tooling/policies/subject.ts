@@ -97,7 +97,35 @@ interface PackageUse {
 	command: boolean;
 }
 
+export interface PathGuard {
+	slot: number;
+	op: string;
+	value: string;
+	truth: boolean;
+	domain: string;
+}
+
+export interface TestBranch {
+	kind: "testBranch";
+	owner: string;
+	condition: PathGuard;
+	requires?: PathGuard[];
+	guards: PathGuard[];
+	effect: string;
+}
+
+export interface TestCall {
+	kind: "testCall";
+	target: string;
+	inputs: string[];
+	check: string;
+	expected: string;
+	guards: PathGuard[];
+}
+
 type Subject =
+	| TestBranch
+	| TestCall
 	| { kind: "flag"; name: string }
 	| { kind: "inlineFields"; count: number }
 	| { kind: "postulate"; name: string }
