@@ -20,16 +20,19 @@ func collectContracts(files []facts.Source) fixedSignatures {
 		for node := range ast.Preorder(file.File) {
 			switch item := node.(type) {
 			case *ast.KeyValueExpr:
-				fixed.bindField(file.Package, assignment{item.Key, item.Value})
-
-			case *ast.AssignStmt:
-				if len(item.Lhs) == len(item.Rhs) {
-					for index, key := range item.Lhs {
-						fixed.bindField(file.Package, assignment{key, item.Rhs[index]})
-					}
+				field, ok := file.TypesInfo.Uses[facts.IdentifierOf(item.Key)].(*types.Var)
+				if ok && field.IsField() {
+					fixed.bindAssignment(file.Package, assignment{item.Key, item.Value})
 				}
 
+			case *ast.AssignStmt:
+				fixed.bindAssignments(file.Package, item)
+
+			case *ast.ValueSpec:
+				fixed.bindDeclaration(file.Package, item)
+
 			case *ast.CallExpr:
+				fixed.bindArguments(file.Package, item)
 				fixed.bindBusMethods(file.Package, item)
 			}
 		}
@@ -38,9 +41,32 @@ func collectContracts(files []facts.Source) fixedSignatures {
 	return fixed
 }
 
+func (fixed fixedSignatures) bindAssignments(pkg *packages.Package, stmt *ast.AssignStmt) {
+	if len(stmt.Lhs) != len(stmt.Rhs) {
+		return
+	}
+
+	for index, key := range stmt.Lhs {
+		fixed.bindAssignment(pkg, assignment{key, stmt.Rhs[index]})
+	}
+}
+
+func (fixed fixedSignatures) bindDeclaration(pkg *packages.Package, decl *ast.ValueSpec) {
+	if decl.Type == nil {
+		return
+	}
+
+	expected := pkg.TypesInfo.TypeOf(decl.Type)
+	for _, value := range decl.Values {
+		fixed.bindInterface(pkg, binding{expected, value})
+	}
+}
+
 type assignment struct{ field, value ast.Expr }
 
-func (fixed fixedSignatures) bindField(pkg *packages.Package, assign assignment) {
+func (fixed fixedSignatures) bindAssignment(pkg *packages.Package, assign assignment) {
+	fixed.bindInterface(pkg, binding{pkg.TypesInfo.TypeOf(assign.field), assign.value})
+
 	field, ok := pkg.TypesInfo.Uses[facts.IdentifierOf(assign.field)].(*types.Var)
 	if !ok || !field.IsField() || field.Pkg() == nil {
 		return
