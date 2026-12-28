@@ -84,3 +84,49 @@ func main() { allow(19, true) }`})
 		t.Fatal(second)
 	}
 }
+
+func TestStructInputs(t *testing.T) {
+	createModule(t, map[string]string{
+		"main.go": `package main
+type User struct{ Age uint8; Enabled bool }
+type Team struct{ User }
+func main() {}
+func adult(user User)bool{return user.Age>=18 && user.Enabled}
+func promoted(team Team)bool{if team.Enabled{return true};return false}
+func shadow(user User)bool{if user:= (User{});user.Enabled{return true};return false}`,
+		"main_test.go": `package main
+import "testing"
+func TestUser(t *testing.T){
+ if !adult(User{Enabled:true,Age:18}){t.Fatal()}
+ if adult(User{Age:18}){t.Fatal()}
+ user:=User{Age:17,Enabled:true}
+ user.Age++
+ if !adult(user){t.Fatal()}
+}`,
+	})
+
+	report, err := Run(config.Settings{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var properties, inputs []string
+
+	for _, fact := range report.Facts {
+		switch item := fact.(type) {
+		case *facts.TestBranch:
+			properties = append(properties, item.Condition.Property)
+
+		case *facts.TestCall:
+			inputs = append(inputs, item.Inputs[0])
+		}
+	}
+
+	if !slices.Equal(properties, []string{"Age", "Enabled", "", ""}) {
+		t.Fatal(properties)
+	}
+
+	if !slices.Equal(inputs, []string{`object:{"Age":"n:18","Enabled":"true"}`, `object:{"Age":"n:18"}`, "?"}) {
+		t.Fatal(inputs)
+	}
+}

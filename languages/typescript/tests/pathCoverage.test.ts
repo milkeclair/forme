@@ -146,3 +146,47 @@ test("例外と戻り値を区別し、小数の境界で誤った期待値を�
 	expect(logs).not.toContain("引数1 > 1.5");
 	expect(logs).not.toContain("引数1 < 1.5");
 });
+
+test("同じ引数の別プロパティで覆われる境界値を区別する", () => {
+	const { logs } = project(
+		{
+			"test.d.ts": declarations,
+			"main.ts": `
+   type Input = { enabled: boolean; age: number };
+   export const access=(user:Input)=>user.enabled && user.age >= 18;
+  `,
+			"access.test.ts": `
+   import {test,expect} from "bun:test";
+   import {access} from "./main";
+   test("access",()=>{
+    expect(access({enabled:true,age:17})).toBe(false);
+    expect(access({enabled:false,age:18})).toBe(false);
+    expect(access({enabled:true,age:19})).toBe(true);
+   });
+  `,
+		},
+		{ publicEntries: ["main.ts"] },
+	);
+
+	expect(logs).toContain("tests/pathCoverage");
+	expect(logs).toContain("age == 18");
+	expect(logs).not.toContain("age > 18");
+});
+
+test("入れ子のオブジェクトが null のテスト不足を隠さない", () => {
+	const { logs } = project(
+		{
+			"test.d.ts": declarations,
+			"main.ts": "export const present=(value:unknown)=>value!==null;",
+			"config.test.ts": `
+   import {test,expect} from "bun:test";
+   import {present} from "./main";
+   test("object",()=>expect(present({nested:{}})).toBe(true));
+  `,
+		},
+		{ publicEntries: ["main.ts"] },
+	);
+
+	expect(logs).toContain("tests/pathCoverage");
+	expect(logs).toContain("!(引数1 != null)");
+});

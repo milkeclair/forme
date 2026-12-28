@@ -58,7 +58,7 @@ func (fn *routine) result(expr ast.Expr, guards []facts.Guard) {
 	case *ast.BinaryExpr, *ast.UnaryExpr:
 		fn.emit(item, decision{guards: guards, effect: effectOf(positive, negative)})
 
-	case *ast.Ident:
+	case *ast.Ident, *ast.SelectorExpr:
 		if fn.condition(item).Domain == boolean {
 			fn.emit(item, decision{guards: guards, effect: effectOf(positive, negative)})
 		}

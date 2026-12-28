@@ -83,15 +83,25 @@ func (fn *routine) parameter(expr ast.Expr) facts.Guard {
 		arg = ast.Unparen(call.Args[0])
 	}
 
+	if selector, ok := arg.(*ast.SelectorExpr); ok && !isLength {
+		return fn.field(selector)
+	}
+
 	id, ok := arg.(*ast.Ident)
 	if !ok {
 		return opaque()
 	}
 
-	return fn.slot(id, isLength)
+	guard := fn.slot(id)
+	if isLength && guard.Op != unknown {
+		fn.lengths[guard.Slot] = true
+		guard.Domain = "uint"
+	}
+
+	return guard
 }
 
-func (fn *routine) slot(id *ast.Ident, isLength bool) facts.Guard {
+func (fn *routine) slot(id *ast.Ident) facts.Guard {
 	params := fn.symbol.Signature().Params()
 	for index := range params.Len() {
 		param := params.At(index)
@@ -99,14 +109,7 @@ func (fn *routine) slot(id *ast.Ident, isLength bool) facts.Guard {
 			continue
 		}
 
-		domain := domainOf(param.Type())
-
-		if isLength {
-			fn.lengths[index] = true
-			domain = "uint"
-		}
-
-		return facts.Guard{Slot: index, Domain: domain, Truth: true}
+		return facts.Guard{Slot: index, Domain: domainOf(param.Type()), Truth: true}
 	}
 
 	return opaque()
@@ -151,7 +154,7 @@ func (fn *routine) condition(expr ast.Expr) facts.Guard {
 			return fn.comparison(item)
 		}
 
-	case *ast.Ident:
+	case *ast.Ident, *ast.SelectorExpr:
 		guard := fn.parameter(item)
 		if guard.Domain == boolean {
 			guard.Op = "=="
@@ -171,4 +174,25 @@ func (fn *routine) resolve(call *ast.CallExpr) *types.Func {
 	}
 
 	return symbol.Origin()
+}
+
+// 埋め込みとポインタ経由の参照は、単一のフィールド名では経路を復元できない。
+func (fn *routine) field(expr *ast.SelectorExpr) facts.Guard {
+	field := fn.file.TypesInfo.Selections[expr]
+	if field == nil || field.Kind() != types.FieldVal || field.Indirect() || len(field.Index()) != 1 {
+		return opaque()
+	}
+
+	id, ok := ast.Unparen(expr.X).(*ast.Ident)
+	if !ok {
+		return opaque()
+	}
+
+	guard := fn.slot(id)
+	if guard.Op != unknown {
+		guard.Property = field.Obj().Name()
+		guard.Domain = domainOf(field.Type())
+	}
+
+	return guard
 }

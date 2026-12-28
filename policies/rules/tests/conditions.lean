@@ -25,11 +25,19 @@ private def typeName (input : String) : String :=
   else if input.startsWith "s:" then "s:string"
   else if input == "true" || input == "false" then "s:boolean"
   else if input == "undefined" then "s:undefined"
-  else if input == "null" then "s:object"
+  else if input == "null" || input == "object" || input.startsWith "object:" ||
+      input == "array" || input.startsWith "array:" then "s:object"
   else "?"
 
+private def convert (domain raw : String) :=
+  if raw == "?" then raw
+  else if domain == "typeof" then typeName raw
+  else if domain == "array" then toString (raw == "array" || raw.startsWith "array:")
+  else if domain == "uint" && raw.startsWith "array:" then "n:" ++ (raw.drop "array:".length).toString
+  else raw
+
 def matchesValue (guard : Guard) (raw : String) : Certainty := Id.run do
-  let input := if guard.domain == "typeof" then typeName raw else raw
+  let input := convert guard.operand.domain raw
 
   if input == "?" || guard.value == "?" || guard.op == "?" then return .possible
 
@@ -46,16 +54,25 @@ def matchesValue (guard : Guard) (raw : String) : Certainty := Id.run do
 
   return if hit == guard.truth then .yes else .no
 
+private def field (property : Option String) (input : String) : String := Id.run do
+  let some name := property | return input
+
+  if !input.startsWith "object:" then return "?"
+
+  let .ok fields := Json.parse (input.drop "object:".length).toString | return "?"
+
+  return (fields.getObjValAs? String name).toOption.getD "?"
+
 -- 候補の一部だけが条件を満たす場合、その条件だけを未確定にする。
 private def matchesInput (item : Guard) (input : String) : Certainty := Id.run do
-  if !input.startsWith "oneOf:" then return matchesValue item input
+  if !input.startsWith "oneOf:" then return matchesValue item (field item.operand.property input)
 
   let .ok packed := Json.parse (input.drop "oneOf:".length).toString | return .possible
   let .ok values := fromJson? (α := List String) packed | return .possible
 
   if values.isEmpty then return .possible
 
-  let results := values.map (matchesValue item)
+  let results := values.map (fun value => matchesValue item (field item.operand.property value))
 
   if results.all (· == .yes) then return .yes
 
@@ -65,7 +82,7 @@ private def matchesInput (item : Guard) (input : String) : Certainty := Id.run d
 
 def reaches (inputs : Array String) (guards : List Guard) : Certainty :=
   guards.foldl (fun found item =>
-    combine found (matchesInput item (inputs[item.slot]?.getD "?"))) .yes
+    combine found (matchesInput item (inputs[item.operand.slot]?.getD "?"))) .yes
 
 private def inRange (domain : String) (value : Int) : Bool := Id.run do
   let isUnsigned := domain.startsWith "uint"
@@ -90,7 +107,7 @@ private def integral (domain literal : String) : Option Int := do
 
 def conditions (item : Guard) : List Guard :=
   if ["<", ">", "<=", ">="].contains item.op then
-    match integral item.domain item.value with
+    match integral item.operand.domain item.value with
     | some limit => [limit-1, limit, limit+1].map fun sample =>
         {item with op := "==", value := s!"n:{sample}", truth := true}
     | none => ["<", "==", ">"].map fun op => {item with op, truth := true}
@@ -106,7 +123,7 @@ private def examples (domain literal : String) : List String :=
     match domain with
     | "bool" => ["true", "false"]
     | "string" => [literal, "s:", "s:x"]
-    | "typeof" => ["true", "null", "undefined", "s:", "n:0"]
+    | "array" | "typeof" => ["true", "null", "undefined", "s:", "n:0", "object", "array:0", "array:1"]
     | "nullish" => ["undefined", "null", "s:x"]
     | "number" =>
       match numeric literal with
@@ -116,16 +133,22 @@ private def examples (domain literal : String) : List String :=
     | _ => []
 
 private def possibleSlot (items : List Guard) : Certainty := Id.run do
-  if items.any (fun item => item.op == "?" || item.value == "?" || item.domain == "unknown") then
+  if items.any (fun item => item.op == "?" || item.value == "?" || item.operand.domain == "unknown") then
     return .possible
 
-  let samples := items.flatMap (fun item => examples item.domain item.value)
+  let samples := items.flatMap (fun item => examples item.operand.domain item.value)
+  let candidates := if items.any (·.operand.domain == "array") then
+      samples ++ samples.filterMap fun value =>
+        if value.startsWith "n:" && !value.startsWith "n:-" then
+          some ("array:" ++ (value.drop 2).toString)
+        else none
+    else samples
 
-  if samples.any (fun sample => items.all (fun item => matchesValue item sample == .yes)) then
+  if candidates.any (fun sample => items.all (fun item => matchesValue item sample == .yes)) then
     return .yes
 
   -- 整数では各比較点とその隣がすべての区間を代表する。実数の開区間は保留する。
-  if items.all (fun item => (integral item.domain item.value).isSome || item.domain == "bool") then return .no
+  if items.all (fun item => (integral item.operand.domain item.value).isSome || item.operand.domain == "bool") then return .no
 
   if items.any (fun item => item.value != "nullish" &&
       ((item.op == "==" && item.truth) || (item.op == "!=" && !item.truth)) &&
@@ -134,16 +157,20 @@ private def possibleSlot (items : List Guard) : Certainty := Id.run do
   return .possible
 
 def feasible (guards : List Guard) : Certainty :=
-  let slots := (guards.map (·.slot)).eraseDups
+  let key := fun item : Guard => (item.operand.slot, item.operand.property)
+  let slots := (guards.map key).eraseDups
   slots.foldl (fun certainty slot =>
-    combine certainty (possibleSlot (guards.filter (·.slot == slot)))) .yes
+    combine certainty (possibleSlot (guards.filter (fun item => key item == slot)))) .yes
 
 def describeGuard (item : Guard) : String :=
   let value := if item.value.startsWith "n:" then (item.value.drop 2).toString
     else if item.value.startsWith "s:" then (toJson (item.value.drop 2).toString).compress
     else item.value
-  let subject := if item.domain == "typeof" then "typeof 引数" else "引数"
-  let text := s!"{subject}{item.slot + 1} {item.op} {value}"
+  let subject := if item.operand.domain == "typeof" then "typeof 引数" else "引数"
+  let suffix := (item.operand.property.map ("." ++ ·)).getD ""
+  let argument := s!"{subject}{item.operand.slot + 1}{suffix}"
+  let display := if item.operand.domain == "array" then s!"Array.isArray({argument})" else argument
+  let text := s!"{display} {item.op} {value}"
 
   if item.op == "?" then "条件不明"
   else if item.truth then text else "!(" ++ text ++ ")"

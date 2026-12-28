@@ -60,9 +60,9 @@ private def verification (decision : Guard × String) (call : Invocation) : Cert
   | .possible => return .possible
 
 private def limitation (decision : Guard × String) (guards : List Guard) : String :=
-  if decision.1.domain == "unknown" then
+  if decision.1.operand.domain == "unknown" then
     "分岐条件を引数と定数の比較に変換できません。"
-  else if guards.any (·.domain == "unknown") then
+  else if guards.any (·.operand.domain == "unknown") then
     "先行条件または短絡条件の入力を特定できません。"
   else if decision.2 == "none" then
     "分岐の戻り値が同じです。副作用の違いを確認してください。"

@@ -47,12 +47,17 @@ func (file Source) Span(before, after ast.Node) Span {
 	return Span{Previous: previous.Line, Line: current.Line, Whitespace: strings.TrimSpace(gap) == ""}
 }
 
+type Operand struct {
+	Slot     int    `json:"slot"`
+	Property string `json:"property,omitempty"`
+	Domain   string `json:"domain"`
+}
+
 type Guard struct {
-	Slot   int    `json:"slot"`
-	Op     string `json:"op"`
-	Value  string `json:"value"`
-	Truth  bool   `json:"truth"`
-	Domain string `json:"domain"`
+	Operand
+	Op    string `json:"op"`
+	Value string `json:"value"`
+	Truth bool   `json:"truth"`
 }
 
 type TestBranch struct {
