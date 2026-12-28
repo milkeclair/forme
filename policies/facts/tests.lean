@@ -52,3 +52,45 @@ def Gap.insert (gap : Gap) : Option Nat :=
       gap.span.line == gap.span.previous + 1 then some gap.span.line else none
 
 end TestFlow
+
+namespace TestPath
+
+structure Guard where
+  slot : Nat
+  op : String
+  value : String
+  truth : Bool
+  domain : String
+  deriving FromJson
+
+structure Branch where
+  owner : String
+  condition : Guard
+  requires : Option (List Guard)
+  guards : List Guard
+  effect : String
+  deriving FromJson
+
+structure Invocation where
+  target : String
+  inputs : Array String
+  check : String
+  expected : String
+  guards : List Guard
+  deriving FromJson
+
+inductive Certainty where
+  | no | possible | yes
+  deriving DecidableEq, Inhabited
+
+structure Witness where
+  reaches : Certainty
+  verifies : Certainty
+
+structure Requirement where
+  label : String
+  feasible : Certainty
+  calls : List Witness
+  uncertainty : String
+
+end TestPath

@@ -123,6 +123,9 @@ structure FunctionUsage where
 inductive Subject where
   | script (usage : ScriptUsage)
   | observed (info : Observation)
+  | testBranch (branch : TestPath.Branch)
+  | testCall (call : TestPath.Invocation)
+  | testPaths (requirements : List TestPath.Requirement)
   | testLine (row : TestFlow.Statement)
   | testGap (gap : TestFlow.Gap)
   | directoryIssue (issue : BoundaryDecision)

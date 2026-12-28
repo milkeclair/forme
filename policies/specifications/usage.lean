@@ -69,4 +69,12 @@ def contextFactory := criterion "react/noContext" fun
   | .observed .contextFactory => true
   | _ => false
 
+def uncovered (path : TestPath.Requirement) : Bool :=
+  path.feasible == .yes && path.calls.all fun call =>
+    call.reaches == .no || call.verifies == .no
+
+def pathCoverage := criterion "tests/pathCoverage" fun
+  | .testPaths paths => paths.any uncovered
+  | _ => false
+
 end Specification
